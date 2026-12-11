@@ -66,6 +66,7 @@ final class TouchEngine {
 
         tracked[id] = Tracked(key: k, start: p)
         state.pressedKeys.insert(k.id)
+        state.onKeyDown?(k.kind)
 
         switch k.kind {
         case .backspace:
@@ -166,6 +167,7 @@ final class TouchEngine {
         case .panel(let panel):          perform(.showPanel(panel))
         case .toggleNumberRow:           perform(.toggleNumberRow)
         case .numberPad:                 perform(.openNumberPad)
+        case .openApp:                   perform(.openApp)
         }
     }
 

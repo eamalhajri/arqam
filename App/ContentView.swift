@@ -47,7 +47,6 @@ struct ContentView: View {
                                            : settings.numeralOrder.map(\.shortCode).joined(separator: " · "))
                     }
                     Toggle("Show number row", isOn: $settings.showNumberRow)
-                    Toggle("Long-press choice changes the number row", isOn: $settings.longPressSwitchesRow)
                 } header: {
                     Text("Number row")
                 } footer: {
@@ -66,6 +65,21 @@ struct ContentView: View {
                     Text("Top bar")
                 } footer: {
                     Text("Choose which icons the top bar shows at the start of an empty line.")
+                }
+
+                Section {
+                    Picker("Theme", selection: $settings.theme) {
+                        ForEach(KeyboardTheme.allCases) { Text($0.title).tag($0) }
+                    }
+                    Picker("Key press effect", selection: $settings.keyPressEffect) {
+                        ForEach(KeyPressEffect.allCases) { Text($0.title).tag($0) }
+                    }
+                    Toggle("Sound on key press", isOn: $settings.keySound)
+                    Toggle("Vibrate on key press", isOn: $settings.keyVibration)
+                } header: {
+                    Text("Look and feel")
+                } footer: {
+                    Text("Automatic follows your iPhone's light or dark mode. Sound and vibration need Full Access; the sound also follows the silent switch.")
                 }
 
                 Section {
@@ -367,7 +381,7 @@ struct ToolbarItemsView: View {
             } header: {
                 Text("On the bar")
             } footer: {
-                Text("Shown at the start of an empty line, in this order. Drag ≡ to reorder. Everything is also in the long-press menu of the 🙂 key.")
+                Text("Shown at the start of an empty line, in this order. Drag ≡ to reorder.")
             }
 
             if !available.isEmpty {

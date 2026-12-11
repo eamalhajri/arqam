@@ -1,5 +1,6 @@
 import UIKit
 import SwiftUI
+import AudioToolbox
 
 /// Principal class of the keyboard extension (see Keyboard-Info.plist).
 final class KeyboardViewController: UIInputViewController {
@@ -14,6 +15,7 @@ final class KeyboardViewController: UIInputViewController {
     private var suggestionRequest = 0
     private var lastKeyboardType: UIKeyboardType?
     private let pasteboardCountKey = "lastPasteboardChangeCount"
+    private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -36,6 +38,7 @@ final class KeyboardViewController: UIInputViewController {
         self.host = host
 
         state.onSettingsChange = { [weak self] in self?.updateHeight() }
+        state.onKeyDown = { [weak self] kind in self?.keyFeedback(kind) }
 
         let height = view.heightAnchor.constraint(equalToConstant: 260)
         height.priority = UILayoutPriority(999)
@@ -49,6 +52,7 @@ final class KeyboardViewController: UIInputViewController {
         state.panel = .keys
         state.hasFullAccess = hasFullAccess
         if hasFullAccess { FullAccessStatus.confirm() }
+        if state.settings.keyVibration && hasFullAccess { haptic.prepare() }
         let clearedAt = state.settings.historyClearedAt
         predictorQueue.async { [predictor] in predictor.applyClear(since: clearedAt) }
         state.padDismissed = false
@@ -120,10 +124,7 @@ final class KeyboardViewController: UIInputViewController {
             if state.shift == .on { state.shift = .off }
 
         case .digitVariant(let system, let index):
-            textDocumentProxy.insertText(system.digits[index])
-            if state.settings.longPressSwitchesRow && system != state.rowSystem {
-                state.setRowSystem(system)
-            }
+            textDocumentProxy.insertText(system.digits[index])   // types that digit only; the row stays as it is
 
         case .backspace:
             textDocumentProxy.deleteBackward()
@@ -173,7 +174,6 @@ final class KeyboardViewController: UIInputViewController {
         case .showPanel(let panel):
             engine.cancelAll()
             if panel == .clipboard { captureClipboard() }
-            if panel == .convert { state.convertSource = currentConvertSource() }
             state.panel = panel
 
         case .openNumberPad:
@@ -183,15 +183,9 @@ final class KeyboardViewController: UIInputViewController {
             state.padMode = .manual
             updateHeight()
 
-        case .convert(let target):
-            guard let source = state.convertSource else { break }
-            let converted = NumberConverter.convert(source.text, to: target)
-            if !source.fromSelection {
-                for _ in 0..<source.text.count { textDocumentProxy.deleteBackward() }
-            }
-            textDocumentProxy.insertText(converted)       // replaces the selection when there is one
-            state.convertSource = nil
-            state.panel = .keys
+        case .openApp:
+            engine.cancelAll()
+            if !openContainingApp() { state.panel = .settings }   // couldn't open the app: show the keyboard's own settings
 
         case .toggleNumberRow:
             state.toggleNumberRow()
@@ -272,16 +266,44 @@ final class KeyboardViewController: UIInputViewController {
         }
     }
 
-    // MARK: - Convert numbers
+    // MARK: - Feedback
 
-    private func currentConvertSource() -> ConvertSource? {
-        if let selected = textDocumentProxy.selectedText, NumberConverter.containsDigits(selected) {
-            return ConvertSource(text: selected, fromSelection: true)
+    /// Sound and vibration on key touch-down. iOS only lets keyboards do either with Full Access.
+    private func keyFeedback(_ kind: KeySpec.Kind) {
+        guard hasFullAccess else { return }
+        if state.settings.keySound {
+            // The standard iOS keyboard sounds: delete and modifier keys sound slightly different.
+            switch kind {
+            case .backspace: AudioServicesPlaySystemSound(1155)
+            case .shift, .symbols, .symbolPage, .emoji, .globe, .returnKey, .space, .padToggle, .padClose:
+                AudioServicesPlaySystemSound(1156)
+            default: AudioServicesPlaySystemSound(1104)
+            }
         }
-        if let number = NumberConverter.trailingNumber(in: textDocumentProxy.documentContextBeforeInput ?? "") {
-            return ConvertSource(text: number, fromSelection: false)
+        if state.settings.keyVibration {
+            haptic.impactOccurred()
+            haptic.prepare()
         }
-        return nil
+    }
+
+    // MARK: - Open the Arqam app
+
+    /// Keyboards have no official API to open their app; this walks the responder chain to the
+    /// application object and asks it to open the app's own URL (arqam://settings).
+    private func openContainingApp() -> Bool {
+        guard let url = URL(string: "arqam://settings") else { return false }
+        let selector = NSSelectorFromString("openURL:options:completionHandler:")
+        var responder: UIResponder? = self
+        while let r = responder {
+            if let app = r as? UIApplication, app.responds(to: selector) {
+                typealias OpenURL = @convention(c) (AnyObject, Selector, NSURL, NSDictionary, AnyObject?) -> Void
+                let open = unsafeBitCast(app.method(for: selector), to: OpenURL.self)
+                open(app, selector, url as NSURL, NSDictionary(), nil)
+                return true
+            }
+            responder = r.next
+        }
+        return false
     }
 
     // MARK: - Clipboard

@@ -39,7 +39,7 @@ struct FullAccessView: View {
             }
 
             Section {
-                Text("Without Full Access, Arqam still works fully for typing: number row, languages, emoji, number pad, Convert numbers and suggestions. Only the automatic clipboard and settings shared with this app need it. iOS shows the same warning for every keyboard that asks.")
+                Text("Without Full Access, Arqam still works fully for typing: number row, languages, emoji, number pad and suggestions. Only the automatic clipboard and settings shared with this app need it. iOS shows the same warning for every keyboard that asks.")
                     .font(.callout).foregroundStyle(.secondary)
             }
 

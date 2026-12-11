@@ -8,27 +8,35 @@ struct KeyboardView: View {
     let perform: (KeyAction) -> Void
 
     @Environment(\.verticalSizeClass) private var vSize
+    @Environment(\.colorScheme) private var systemScheme
 
     private var metrics: KeyboardMetrics {
         KeyboardMetrics(isPad: UIDevice.current.userInterfaceIdiom == .pad, compactHeight: vSize == .compact)
     }
 
     var body: some View {
+        let palette = Palette.make(state.settings.theme, system: systemScheme)
         GeometryReader { geo in
             let m = metrics
+            panelContent(width: geo.size.width, m: m)
+        }
+        .background((palette.background ?? .clear).ignoresSafeArea())
+        .environment(\.palette, palette)
+        .colorScheme(forced: palette.scheme)
+        .tint(palette.accent)
+    }
+
+    @ViewBuilder private func panelContent(width: CGFloat, m: KeyboardMetrics) -> some View {
             switch state.panel {
             case .keys:
-                KeysLayer(state: state, engine: engine, width: geo.size.width, m: m, perform: perform)
+                KeysLayer(state: state, engine: engine, width: width, m: m, perform: perform)
             case .emoji:
                 EmojiPanel(state: state, m: m, perform: perform)
             case .clipboard:
                 ClipboardPanel(state: state, perform: perform)
-            case .convert:
-                ConvertPanel(state: state, perform: perform)
             case .settings, .numberTypes, .languages:
                 QuickPanel(state: state, panel: state.panel, perform: perform)
             }
-        }
     }
 }
 
@@ -39,16 +47,29 @@ private struct KeysLayer: View {
     let width: CGFloat
     let m: KeyboardMetrics
     let perform: (KeyAction) -> Void
+    @Environment(\.palette) private var palette
 
     var body: some View {
-        let layout = state.layout(width: width, m: m)      // cached: recomputed only when something changes
+        let layout = state.layout(width: width, m: m)
+        let effect = state.settings.keyPressEffect      // cached: recomputed only when something changes
         let keys = layout.keys
         ZStack(alignment: .topLeading) {
             ForEach(keys) { key in
-                KeyFace(key: key, m: m, pressed: state.pressedKeys.contains(key.id),
+                KeyFace(key: key, m: m, palette: palette,
+                        pressed: effect != .none && state.pressedKeys.contains(key.id),
                         swipeOffset: key.kind == .space ? state.spaceSwipeOffset : 0)
                     .equatable()                                 // only the key that changed redraws
                     .offset(x: key.frame.minX, y: key.frame.minY)
+            }
+            if effect == .popUp, state.popup == nil {
+                // The pressed letter pops up above the finger.
+                ForEach(keys.filter { state.pressedKeys.contains($0.id) && $0.showsCallout }) { key in
+                    if let f = KeyboardLayout.calloutFrame(for: key, width: width, m: m) {
+                        KeyCallout(label: key.label, m: m, palette: palette)
+                            .frame(width: f.width, height: f.height)
+                            .offset(x: f.minX, y: f.minY)
+                    }
+                }
             }
             if let popup = state.popup {
                 PopupStrip(popup: popup, m: m)
@@ -71,22 +92,22 @@ private struct KeysLayer: View {
 struct KeyFace: View, Equatable {
     let key: KeySpec
     let m: KeyboardMetrics
+    let palette: Palette
     var pressed = false
     var swipeOffset: CGFloat = 0
 
-    @Environment(\.colorScheme) private var scheme
-
     static func == (a: KeyFace, b: KeyFace) -> Bool {
         a.key == b.key && a.pressed == b.pressed && a.swipeOffset == b.swipeOffset && a.m == b.m
+            && a.palette == b.palette
     }
 
     var body: some View {
         ZStack {
             // A darker copy 1pt lower draws the key's bottom edge: much cheaper than .shadow().
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(Color.black.opacity(0.35))
                 .offset(y: 1)
-            RoundedRectangle(cornerRadius: 6, style: .continuous)
+            RoundedRectangle(cornerRadius: 9, style: .continuous)
                 .fill(background)
             VStack(spacing: 0) {
                 if let image = key.systemImage {
@@ -120,9 +141,8 @@ struct KeyFace: View, Equatable {
     }
 
     private var background: Color {
-        let dark = scheme == .dark
-        let light = dark ? Color(white: 0.42) : Color.white
-        let grey = dark ? Color(white: 0.27) : Color(white: 0.68)
+        let light = palette.key
+        let grey = palette.special
         if key.on { return light }
         switch key.style {
         case .normal:  return pressed ? grey : light
@@ -135,7 +155,7 @@ struct KeyFace: View, Equatable {
 struct PopupStrip: View {
     let popup: KeyPopup
     let m: KeyboardMetrics
-    @Environment(\.colorScheme) private var scheme
+    @Environment(\.palette) private var palette
 
     var body: some View {
         let g = popup.geometry
@@ -152,15 +172,35 @@ struct PopupStrip: View {
                     }
                 }
                 .frame(width: g.cell.width, height: g.cell.height)
-                .background(RoundedRectangle(cornerRadius: 6).fill(i == popup.selected ? Color.accentColor : .clear))
+                .background(RoundedRectangle(cornerRadius: 6).fill(i == popup.selected ? palette.accent : .clear))
                 .foregroundColor(i == popup.selected ? .white : .primary)
             }
         }
         .environment(\.layoutDirection, .leftToRight)
         .padding(3)
         .background(RoundedRectangle(cornerRadius: 9)
-            .fill(scheme == .dark ? Color(white: 0.42) : .white)
+            .fill(palette.key)
             .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2))
         .allowsHitTesting(false)
+    }
+}
+
+/// Key press effect "Pop-up": the pressed letter, bigger, just above the finger.
+struct KeyCallout: View {
+    let label: String
+    let m: KeyboardMetrics
+    let palette: Palette
+
+    var body: some View {
+        Text(label)
+            .font(.system(size: m.fontSize * 1.25))
+            .lineLimit(1).minimumScaleFactor(0.5)
+            .environment(\.layoutDirection, .leftToRight)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .fill(palette.key)
+                .shadow(color: .black.opacity(0.3), radius: 3, x: 0, y: 1))
+            .foregroundColor(.primary)
+            .allowsHitTesting(false)
     }
 }

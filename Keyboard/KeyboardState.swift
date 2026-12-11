@@ -5,16 +5,10 @@ import Combine
 enum ShiftState { case off, on, locked }
 
 /// What fills the keyboard area.
-enum KeyboardPanel: Equatable { case keys, emoji, clipboard, settings, numberTypes, languages, convert }
+enum KeyboardPanel: Equatable { case keys, emoji, clipboard, settings, numberTypes, languages }
 
 /// Number pad modes: picked from the field's keyboard type, or opened by hand.
 enum PadMode: Equatable { case number, decimal, phone, manual }
-
-/// Text the Convert panel works on: the selection, or the number just before the cursor.
-struct ConvertSource: Equatable {
-    let text: String
-    let fromSelection: Bool
-}
 
 enum KeyAction {
     case insert(String)
@@ -31,7 +25,7 @@ enum KeyAction {
     case acceptSuggestion(String)
     case pasteClip(ClipItem)
     case openNumberPad
-    case convert(to: NumeralSystem)
+    case openApp                       // the Arqam app's settings
 }
 
 /// The long-press strip currently on screen.
@@ -77,9 +71,6 @@ final class KeyboardState: ObservableObject {
     @Published var padWestern = false
     /// The user closed the pad in this field: don't reopen it until the field changes.
     var padDismissed = false
-
-    // Convert numbers
-    @Published var convertSource: ConvertSource?
 
     /// Digits the number pad types.
     var padDigits: [String] { padWestern ? NumeralSystem.western.digits : digits }
@@ -170,7 +161,6 @@ final class KeyboardState: ObservableObject {
 
     func toggleNumberRow() { update { $0.showNumberRow.toggle() } }
     func setMatchLanguage(_ on: Bool) { update { $0.matchLanguage = on } }
-    func setLongPressSwitchesRow(_ on: Bool) { update { $0.longPressSwitchesRow = on } }
 
     func setSuggestionsOn(_ on: Bool) { update { $0.suggestionsOn = on }; if !on { suggestions = [] } }
     func setLearnWords(_ on: Bool) { update { $0.learnWords = on } }
@@ -219,6 +209,9 @@ final class KeyboardState: ObservableObject {
             return a != b ? a > b : (recency[$0] ?? .max) < (recency[$1] ?? .max)
         }.prefix(32).map { $0 }
     }
+
+    /// Called on every key touch-down (sound / vibration).
+    var onKeyDown: ((KeySpec.Kind) -> Void)?
 
     /// Called after any settings change made inside the keyboard (the controller resizes).
     var onSettingsChange: (() -> Void)?

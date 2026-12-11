@@ -83,11 +83,10 @@ struct SuggestionBar: View {
         switch item {
         case .clipboard:  perform(.showPanel(.clipboard))
         case .emoji:      perform(.showPanel(.emoji))
-        case .convert:    perform(.showPanel(.convert))
         case .numberPad:  perform(.openNumberPad)
         case .numberType: perform(.showPanel(.numberTypes))
         case .language:   perform(.showPanel(.languages))
-        case .settings:   perform(.showPanel(.settings))
+        case .settings:   perform(.openApp)
         }
     }
 
@@ -184,64 +183,5 @@ struct ClipboardPanel: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.footnote).foregroundColor(.secondary).padding(.vertical, 6).padding(.horizontal, 4)
-    }
-}
-
-/// Convert numbers: shows the selected text (or the number before the cursor)
-/// in each number type; tapping one replaces it.
-struct ConvertPanel: View {
-    @ObservedObject var state: KeyboardState
-    let perform: (KeyAction) -> Void
-
-    var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Convert numbers").font(.system(size: 16, weight: .semibold))
-                Spacer()
-                Button("Done") { perform(.showPanel(.keys)) }.font(.system(size: 16, weight: .semibold))
-            }
-            .padding(.horizontal, 14).padding(.vertical, 8)
-
-            ScrollView {
-                VStack(alignment: .leading, spacing: 6) {
-                    if let source = state.convertSource {
-                        Text(source.fromSelection ? "Selected text" : "Number before the cursor")
-                            .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary).textCase(.uppercase)
-                            .padding(.leading, 4)
-                        Text(source.text).font(.system(size: 17)).lineLimit(2)
-                            .padding(.horizontal, 4).padding(.bottom, 4)
-                            .environment(\.layoutDirection, .leftToRight)
-                        ForEach(targets(for: source.text)) { system in
-                            Button { perform(.convert(to: system)) } label: {
-                                HStack {
-                                    Text(NumberConverter.convert(source.text, to: system))
-                                        .font(.system(size: 18)).lineLimit(1)
-                                        .environment(\.layoutDirection, .leftToRight)
-                                    Spacer()
-                                    Text(system.displayName).font(.footnote).foregroundColor(.secondary)
-                                }
-                                .padding(.horizontal, 12).frame(minHeight: 44)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.07)))
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(.plain)
-                        }
-                    } else {
-                        Text("Select text that has numbers, or put the cursor right after a number, then open Convert again.")
-                            .font(.footnote).foregroundColor(.secondary).padding(.horizontal, 4).padding(.top, 6)
-                    }
-                }
-                .padding(.horizontal, 10).padding(.bottom, 10)
-            }
-        }
-        .foregroundColor(.primary)
-    }
-
-    /// Western first, then the user's types; without the type the text is already in.
-    private func targets(for text: String) -> [NumeralSystem] {
-        let current = NumberConverter.sourceSystem(of: text)
-        var list: [NumeralSystem] = [.western]
-        for s in state.settings.numeralOrder where s.isPositional && !list.contains(s) { list.append(s) }
-        return list.filter { $0 != current }
     }
 }

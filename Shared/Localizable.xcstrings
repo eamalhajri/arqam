@@ -291,6 +291,64 @@
         }
       }
     },
+    "Automatic": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تلقائي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch"
+          }
+        }
+      }
+    },
+    "Automatic follows your iPhone's light or dark mode. Sound and vibration need Full Access; the sound also follows the silent switch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "«تلقائي» يتبع الوضع الفاتح أو الداكن في الآيفون. الصوت والاهتزاز يحتاجان إلى «السماح بالوصول الكامل»، والصوت يتبع أيضًا زر الصامت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático sigue el modo claro u oscuro del iPhone. El sonido y la vibración necesitan Acceso completo; el sonido también respeta el modo silencio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique suit le mode clair ou sombre de l’iPhone. Le son et la vibration nécessitent l’accès complet ; le son respecte aussi le mode silencieux."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch folgt dem hellen oder dunklen Modus des iPhone. Ton und Vibration brauchen vollen Zugriff; der Ton folgt auch dem Stummschalter."
+          }
+        }
+      }
+    },
     "Bengali": {
       "extractionState": "manual",
       "localizations": {
@@ -639,6 +697,35 @@
         }
       }
     },
+    "Dark": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "داكن"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oscuro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sombre"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dunkel"
+          }
+        }
+      }
+    },
     "Default digits": {
       "extractionState": "manual",
       "localizations": {
@@ -809,6 +896,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fertig"
+          }
+        }
+      }
+    },
+    "Drag ≡ to reorder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسحب ≡ لإعادة الترتيب."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrastra ≡ para reordenar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faites glisser ≡ pour réorganiser."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziehe ≡ zum Sortieren."
           }
         }
       }
@@ -1161,6 +1277,35 @@
         }
       }
     },
+    "Highlight": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تظليل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resaltar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Surbrillance"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hervorheben"
+          }
+        }
+      }
+    },
     "It doesn't store what you type, only a count of words for suggestions, kept on this iPhone": {
       "extractionState": "manual",
       "localizations": {
@@ -1302,6 +1447,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopierte Einträge behalten"
+          }
+        }
+      }
+    },
+    "Key press effect": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تأثير الضغط على المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Efecto al pulsar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effet à l’appui"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tasteneffekt"
           }
         }
       }
@@ -1451,6 +1625,35 @@
         }
       }
     },
+    "Light": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "فاتح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clair"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hell"
+          }
+        }
+      }
+    },
     "Long-press changes number row": {
       "extractionState": "manual",
       "localizations": {
@@ -1567,6 +1770,35 @@
         }
       }
     },
+    "Look and feel": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الشكل والإحساس"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aspecto"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apparence"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussehen & Gefühl"
+          }
+        }
+      }
+    },
     "Malayalam": {
       "extractionState": "manual",
       "localizations": {
@@ -1621,6 +1853,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ziffern passend zur Sprache"
+          }
+        }
+      }
+    },
+    "Mint": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "النعناع"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menta"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menthe"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minze"
           }
         }
       }
@@ -1766,6 +2027,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Werbung, kein Tracking, keine Konten"
+          }
+        }
+      }
+    },
+    "None": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keiner"
           }
         }
       }
@@ -2060,6 +2350,35 @@
         }
       }
     },
+    "Ocean": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المحيط"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océano"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océan"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ozean"
+          }
+        }
+      }
+    },
     "Off: the first type in the list below is used for every language. Turn on to choose digits for each language.": {
       "extractionState": "manual",
       "localizations": {
@@ -2350,6 +2669,35 @@
         }
       }
     },
+    "Pop-up": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تكبير الحرف"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventana emergente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bulle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pop-up"
+          }
+        }
+      }
+    },
     "Preview": {
       "extractionState": "manual",
       "localizations": {
@@ -2520,6 +2868,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wie die Zahlenreihe"
+          }
+        }
+      }
+    },
+    "Sand": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الرمل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arena"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sable"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sand"
           }
         }
       }
@@ -2872,6 +3249,35 @@
         }
       }
     },
+    "Shown at the start of an empty line, in this order. Drag ≡ to reorder.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تظهر في بداية السطر الفارغ بهذا الترتيب. اسحب ≡ لإعادة الترتيب."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se muestran al inicio de una línea vacía, en este orden. Arrastra ≡ para reordenar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affichées au début d’une ligne vide, dans cet ordre. Faites glisser ≡ pour réorganiser."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erscheinen am Anfang einer leeren Zeile in dieser Reihenfolge. Ziehe ≡ zum Sortieren."
+          }
+        }
+      }
+    },
     "Shown at the start of an empty line, in this order. Drag ≡ to reorder. Everything is also in the long-press menu of the 🙂 key.": {
       "extractionState": "manual",
       "localizations": {
@@ -2926,6 +3332,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smileys & Emotionen"
+          }
+        }
+      }
+    },
+    "Sound on key press": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صوت عند الضغط"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonido al pulsar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son à l’appui"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton beim Tippen"
           }
         }
       }
@@ -3274,6 +3709,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der erste steht in der Zahlenreihe. Halte eine Ziffer gedrückt für die anderen, in dieser Reihenfolge. Ziehe ≡ zum Sortieren."
+          }
+        }
+      }
+    },
+    "Theme": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المظهر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tema"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thème"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design"
           }
         }
       }
@@ -3655,6 +4119,35 @@
         }
       }
     },
+    "Vibrate on key press": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اهتزاز عند الضغط"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrar al pulsar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrer à l’appui"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibration beim Tippen"
+          }
+        }
+      }
+    },
     "Western Arabic": {
       "extractionState": "manual",
       "localizations": {
@@ -3767,6 +4260,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Was voller Zugriff Arqam ermöglicht"
+          }
+        }
+      }
+    },
+    "Without Full Access, Arqam still works fully for typing: number row, languages, emoji, number pad and suggestions. Only the automatic clipboard and settings shared with this app need it. iOS shows the same warning for every keyboard that asks.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بدون الوصول الكامل يعمل «أرقام» بالكامل للكتابة: صف الأرقام واللغات والرموز التعبيرية ولوحة الأرقام والاقتراحات. فقط الحافظة التلقائية والإعدادات المشتركة مع هذا التطبيق تحتاج إليه. يعرض iOS التحذير نفسه لكل لوحة مفاتيح تطلبه."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Acceso completo, Arqam funciona igual para escribir: fila de números, idiomas, emoji, teclado numérico y sugerencias. Solo el portapapeles automático y los ajustes compartidos con esta app lo necesitan. iOS muestra el mismo aviso para cualquier teclado que lo pida."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans accès complet, Arqam fonctionne entièrement pour la saisie : rangée de chiffres, langues, emoji, pavé numérique et suggestions. Seuls le presse-papiers automatique et les réglages partagés avec cette app en ont besoin. iOS affiche le même avertissement pour tout clavier qui le demande."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne vollen Zugriff funktioniert Arqam beim Tippen vollständig: Zahlenreihe, Sprachen, Emoji, Ziffernblock und Vorschläge. Nur die automatische Zwischenablage und die mit dieser App geteilten Einstellungen brauchen ihn. iOS zeigt dieselbe Warnung für jede Tastatur, die danach fragt."
           }
         }
       }

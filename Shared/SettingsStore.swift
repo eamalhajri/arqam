@@ -13,10 +13,6 @@ struct KeyboardSettings: Codable, Equatable {
     /// A language without an entry uses its native digits (if enabled) or the first enabled type.
     var languageNumerals: [String: NumeralSystem] = [:]
 
-    /// When on, picking a different type from the long-press popup also makes it
-    /// the number row's type (otherwise it only types that one digit).
-    var longPressSwitchesRow: Bool = false
-
     /// A type chosen from inside the keyboard (cycle key / long-press) while
     /// `matchLanguage` is off. Cleared whenever the app saves new settings.
     var keyboardPick: NumeralSystem? = nil
@@ -37,7 +33,15 @@ struct KeyboardSettings: Codable, Equatable {
     var clipRetention: ClipRetention = .day
 
     /// Icons in the top bar (shown at the start of an empty line), in order.
-    var toolbarItems: [ToolbarItem] = ToolbarItem.allCases
+    var toolbarItems: [ToolbarItem] = ToolbarItem.defaults
+
+    // Look and feel
+    var theme: KeyboardTheme = .system
+    var keyPressEffect: KeyPressEffect = .popUp
+    /// Click sound on each key (needs Full Access).
+    var keySound: Bool = false
+    /// Light vibration on each key (needs Full Access).
+    var keyVibration: Bool = false
 
     // Number pad
     /// Show the number pad by itself in number-only fields (phone, amount, PIN).
@@ -45,6 +49,11 @@ struct KeyboardSettings: Codable, Equatable {
     var padDigits: PadDigits = .numberRow
 
     var updatedAt: Date = .distantPast
+
+    /// Version of this saved format. Bump it when a new build has to change saved values
+    /// (see `migrated()`); just adding a new setting with a default does NOT need a bump.
+    var schemaVersion: Int = KeyboardSettings.currentSchema
+    static let currentSchema = 2
 
     /// The number type shown on the row for a language.
     func rowSystem(for language: KeyboardLanguage) -> NumeralSystem {
@@ -89,14 +98,16 @@ struct KeyboardSettings: Codable, Equatable {
 
 /// Icons the user can put in the keyboard's top bar.
 enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
-    case clipboard, emoji, convert, numberPad, numberType, language, settings
+    case settings, clipboard, emoji, numberPad, numberType, language
     var id: String { rawValue }
+
+    /// What a new user gets.
+    static let defaults: [ToolbarItem] = [.settings, .clipboard]
 
     var title: String {
         switch self {
         case .clipboard:  return loc("Clipboard")
         case .emoji:      return loc("Emoji")
-        case .convert:    return loc("Convert numbers")
         case .numberPad:  return loc("Number pad")
         case .numberType: return loc("Number type")
         case .language:   return loc("Language")
@@ -109,7 +120,6 @@ enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .clipboard:  return "doc.on.clipboard"
         case .emoji:      return "face.smiling"
-        case .convert:    return "arrow.left.arrow.right"
         case .numberPad:  return "circle.grid.3x3"
         case .numberType: return "textformat.123"
         case .language:   return "globe"
@@ -124,6 +134,37 @@ enum PadDigits: String, Codable, CaseIterable, Identifiable {
     case western     // always 0–9 (some apps only accept these in phone fields)
     var id: String { rawValue }
     var title: String { self == .numberRow ? loc("Same as number row") : loc("Western Arabic 0–9") }
+}
+
+/// Keyboard colours.
+enum KeyboardTheme: String, Codable, CaseIterable, Identifiable {
+    case system, light, dark, ocean, sand, mint
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: return loc("Automatic")
+        case .light:  return loc("Light")
+        case .dark:   return loc("Dark")
+        case .ocean:  return loc("Ocean")
+        case .sand:   return loc("Sand")
+        case .mint:   return loc("Mint")
+        }
+    }
+}
+
+/// What a key does visually when pressed.
+enum KeyPressEffect: String, Codable, CaseIterable, Identifiable {
+    case popUp      // the letter pops up above the finger, like iOS
+    case highlight  // the key only darkens
+    case none
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .popUp:     return loc("Pop-up")
+        case .highlight: return loc("Highlight")
+        case .none:      return loc("None")
+        }
+    }
 }
 
 /// How long copied (not saved) clips stay in the clipboard list.
@@ -148,14 +189,19 @@ enum ClipRetention: String, Codable, CaseIterable, Identifiable {
     }
 }
 
-/// Tolerant decoding: settings saved by an older build (with fewer fields) still load,
-/// and missing fields take their defaults.
+/// Tolerant decoding, so adding features never breaks saved data:
+/// * a field missing from older saved data takes its default;
+/// * a field this build doesn't know (saved by a newer build) is ignored;
+/// * an unknown value inside a list (e.g. a removed toolbar icon) is skipped, not the whole list;
+/// * a value that can't be read falls back to its default instead of resetting everything.
 extension KeyboardSettings {
     enum CodingKeys: String, CodingKey {
-        case numeralOrder, matchLanguage, languageNumerals, longPressSwitchesRow, keyboardPick
+        case numeralOrder, matchLanguage, languageNumerals, keyboardPick
         case enabledLanguages, currentLanguage, showNumberRow
         case suggestionsOn, learnWords, historyClearedAt
-        case clipboardOn, clipRetention, autoNumberPad, padDigits, toolbarItems, updatedAt
+        case clipboardOn, clipRetention, autoNumberPad, padDigits, toolbarItems
+        case theme, keyPressEffect, keySound, keyVibration
+        case updatedAt, schemaVersion
     }
 
     init(from decoder: Decoder) throws {
@@ -164,12 +210,17 @@ extension KeyboardSettings {
         func value<T: Decodable>(_ key: CodingKeys, _ fallback: T) -> T {
             ((try? c.decodeIfPresent(T.self, forKey: key)) ?? nil) ?? fallback
         }
-        numeralOrder = value(.numeralOrder, numeralOrder)
+        /// A list of enum values, skipping any this build doesn't know.
+        func list<E: RawRepresentable>(_ key: CodingKeys, _ fallback: [E]) -> [E] where E.RawValue == String {
+            guard let raw = (try? c.decodeIfPresent([String].self, forKey: key)) ?? nil else { return fallback }
+            return raw.compactMap(E.init(rawValue:))
+        }
+        numeralOrder = list(.numeralOrder, numeralOrder)
         matchLanguage = value(.matchLanguage, matchLanguage)
-        languageNumerals = value(.languageNumerals, languageNumerals)
-        longPressSwitchesRow = value(.longPressSwitchesRow, longPressSwitchesRow)
+        let mapped: [String: String] = value(.languageNumerals, [:])
+        languageNumerals = mapped.compactMapValues(NumeralSystem.init(rawValue:))
         keyboardPick = value(.keyboardPick, keyboardPick)
-        enabledLanguages = value(.enabledLanguages, enabledLanguages)
+        enabledLanguages = list(.enabledLanguages, enabledLanguages)
         currentLanguage = value(.currentLanguage, currentLanguage)
         showNumberRow = value(.showNumberRow, showNumberRow)
         suggestionsOn = value(.suggestionsOn, suggestionsOn)
@@ -179,8 +230,28 @@ extension KeyboardSettings {
         clipRetention = value(.clipRetention, clipRetention)
         // Number pad options are no longer shown in the app, so they always use their defaults
         // (pad on in number fields, in the number row's digits; ⇄ on the pad switches to 0–9).
-        toolbarItems = value(.toolbarItems, toolbarItems)
+        toolbarItems = list(.toolbarItems, toolbarItems)
+        theme = value(.theme, theme)
+        keyPressEffect = value(.keyPressEffect, keyPressEffect)
+        keySound = value(.keySound, keySound)
+        keyVibration = value(.keyVibration, keyVibration)
         updatedAt = value(.updatedAt, updatedAt)
+        schemaVersion = value(.schemaVersion, 1)     // data saved before versioning = version 1
+    }
+
+    /// Upgrades settings saved by an older build. Each step runs once, in order, and only
+    /// changes what it has to, so the user's own choices are kept.
+    func migrated() -> KeyboardSettings {
+        var s = self
+        if s.schemaVersion < 2 {
+            // v2: the top bar starts with Settings + Clipboard (Convert was removed). Only reset
+            // it if the user never changed the old default list.
+            let oldDefault: [ToolbarItem] = [.clipboard, .emoji, .numberPad, .numberType, .language, .settings]
+            if s.toolbarItems == oldDefault { s.toolbarItems = ToolbarItem.defaults }
+        }
+        // Future steps go here: if s.schemaVersion < 3 { … }
+        s.schemaVersion = KeyboardSettings.currentSchema
+        return s
     }
 }
 
@@ -203,7 +274,7 @@ enum SettingsStore {
             .compactMap { $0?.data(forKey: key) }
             .compactMap { try? decoder.decode(KeyboardSettings.self, from: $0) }
         let newest = candidates.max(by: { $0.updatedAt < $1.updatedAt }) ?? KeyboardSettings()
-        return newest.normalized()
+        return newest.migrated().normalized()
     }
 
     @discardableResult

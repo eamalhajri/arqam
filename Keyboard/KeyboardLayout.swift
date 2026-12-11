@@ -10,6 +10,7 @@ enum PopupCommand: Equatable {
     case panel(KeyboardPanel)
     case toggleNumberRow
     case numberPad
+    case openApp
 }
 
 struct PopupOption: Equatable {
@@ -40,6 +41,14 @@ struct KeySpec: Identifiable, Equatable {
     var alternates: [PopupOption] = []
     /// Show the popup as soon as the key is touched (diacritics key).
     var popupOnTouch = false
+
+    /// Letters and digits pop up above the finger when pressed (key press effect "Pop-up").
+    var showsCallout: Bool {
+        switch kind {
+        case .character, .digit: return !label.isEmpty
+        default: return false
+        }
+    }
 }
 
 struct KeyboardMetrics: Equatable {
@@ -194,15 +203,8 @@ enum KeyboardLayout {
             let label = state.showingSymbols ? lang.lettersLabel : state.rowSystem.keyLabel
             return KeySpec(id: "sym", kind: .symbols, label: label, frame: frame, style: .special, fontScale: 0.7)
         case .emoji:
-            let menu: [PopupOption] = [
-                PopupOption(label: loc("Emoji"), systemImage: "face.smiling", command: .panel(.emoji)),
-                PopupOption(label: loc("Clipboard"), systemImage: "doc.on.clipboard", command: .panel(.clipboard)),
-                PopupOption(label: loc("Pad"), systemImage: "circle.grid.3x3", command: .numberPad),
-                PopupOption(label: loc("Convert"), systemImage: "arrow.left.arrow.right", command: .panel(.convert)),
-                PopupOption(label: loc("Numbers"), systemImage: "textformat.123", command: .panel(.numberTypes)),
-                PopupOption(label: loc("Language"), systemImage: "globe", command: .panel(.languages)),
-                PopupOption(label: loc("Settings"), systemImage: "gearshape", command: .panel(.settings))
-            ]
+            // Long-press: one choice, Settings, which opens the Arqam app.
+            let menu = [PopupOption(label: loc("Settings"), systemImage: "gearshape", command: .openApp)]
             return KeySpec(id: "emoji", kind: .emoji, systemImage: "face.smiling", caption: "•••",
                            frame: frame, style: .special, alternates: menu)
         case .globe:
@@ -336,6 +338,16 @@ enum KeyboardLayout {
         }
         return PopupGeometry(origin: CGPoint(x: x, y: y), cell: CGSize(width: cellW, height: cellH),
                              columns: count, reversed: reversed)
+    }
+
+    /// The bubble that shows a pressed letter above the finger (key press effect "Pop-up").
+    /// nil when there's no room above the key (it is never drawn under the finger).
+    static func calloutFrame(for key: KeySpec, width W: CGFloat, m: KeyboardMetrics) -> CGRect? {
+        let w = max(key.frame.width * 1.3, key.frame.width + 10)
+        let h = min(m.keyHeight + 6, key.frame.minY - 3)
+        guard h >= 28 else { return nil }
+        let x = min(max(0, key.frame.midX - w / 2), W - w)
+        return CGRect(x: x, y: key.frame.minY - 3 - h, width: w, height: h)
     }
 
     static func popupIndex(at point: CGPoint, geometry g: PopupGeometry) -> Int {

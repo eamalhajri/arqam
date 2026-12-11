@@ -166,9 +166,6 @@ struct QuickPanel: View {
             Toggle("Match digits to language", isOn: Binding(get: { state.settings.matchLanguage },
                                                             set: { state.setMatchLanguage($0) }))
                 .padding(.horizontal, 14).padding(.vertical, 6)
-            Toggle("Long-press changes number row", isOn: Binding(get: { state.settings.longPressSwitchesRow },
-                                                                 set: { state.setLongPressSwitchesRow($0) }))
-                .padding(.horizontal, 14).padding(.vertical, 6)
             Toggle("Word suggestions", isOn: Binding(get: { state.settings.suggestionsOn },
                                                     set: { state.setSuggestionsOn($0) }))
                 .padding(.horizontal, 14).padding(.vertical, 6)
@@ -180,7 +177,6 @@ struct QuickPanel: View {
                 .padding(.horizontal, 14).padding(.vertical, 6)
             rowButton(loc("Clipboard"), detail: "\(state.clips.count)", checked: false) { perform(.showPanel(.clipboard)) }
             rowButton(loc("Number pad"), detail: "", checked: false) { perform(.openNumberPad) }
-            rowButton(loc("Convert numbers"), detail: "", checked: false) { perform(.showPanel(.convert)) }
             rowButton(loc("Number type"), detail: state.rowSystem.keyLabel, checked: false) { perform(.showPanel(.numberTypes)) }
             rowButton(loc("Language"), detail: state.language.code, checked: false) { perform(.showPanel(.languages)) }
         }
