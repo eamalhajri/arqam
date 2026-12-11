@@ -69,17 +69,6 @@ struct ContentView: View {
                 }
 
                 Section {
-                    Toggle("Number pad in number fields", isOn: $settings.autoNumberPad)
-                    Picker("Number pad digits", selection: $settings.padDigits) {
-                        ForEach(PadDigits.allCases) { Text($0.title).tag($0) }
-                    }
-                } header: {
-                    Text("Number pad")
-                } footer: {
-                    Text("Phone, amount and PIN fields get a large number pad in your digits. Its ⇄ key switches to Western Arabic 0–9 for apps that only accept those. You can also open it from the keyboard's top bar.")
-                }
-
-                Section {
                     Toggle("Word suggestions", isOn: $settings.suggestionsOn)
                     Toggle("Learn from my typing", isOn: $settings.learnWords)
                         .disabled(!settings.suggestionsOn)

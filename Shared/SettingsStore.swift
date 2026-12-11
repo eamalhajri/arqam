@@ -177,8 +177,8 @@ extension KeyboardSettings {
         historyClearedAt = value(.historyClearedAt, historyClearedAt)
         clipboardOn = value(.clipboardOn, clipboardOn)
         clipRetention = value(.clipRetention, clipRetention)
-        autoNumberPad = value(.autoNumberPad, autoNumberPad)
-        padDigits = value(.padDigits, padDigits)
+        // Number pad options are no longer shown in the app, so they always use their defaults
+        // (pad on in number fields, in the number row's digits; ⇄ on the pad switches to 0–9).
         toolbarItems = value(.toolbarItems, toolbarItems)
         updatedAt = value(.updatedAt, updatedAt)
     }
