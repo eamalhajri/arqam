@@ -88,6 +88,10 @@ final class KeyboardViewController: UIInputViewController {
         if state.needsGlobeKey != needsInputModeSwitchKey {
             state.needsGlobeKey = needsInputModeSwitchKey
         }
+        if let screen = view.window?.windowScene?.screen.bounds {
+            let long = max(screen.width, screen.height)
+            if long > 0, state.screenHeight != long { state.screenHeight = long; updateHeight() }
+        }
     }
 
     override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
@@ -335,8 +339,11 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - Sizing
 
     private func updateHeight() {
-        let m = KeyboardMetrics(isPad: traitCollection.userInterfaceIdiom == .pad,
-                                compactHeight: traitCollection.verticalSizeClass == .compact)
+        let screen = view.window?.windowScene?.screen.bounds ?? UIScreen.main.bounds
+        let long = max(screen.width, screen.height)
+        if long > 0, state.screenHeight != long { state.screenHeight = long }
+        let m = state.metrics(isPad: traitCollection.userInterfaceIdiom == .pad,
+                              compactHeight: traitCollection.verticalSizeClass == .compact)
         // Panels (emoji, settings, clipboard) keep the keyboard's height so the app doesn't jump.
         heightConstraint?.constant = KeyboardLayout.height(for: state, m: m)
     }

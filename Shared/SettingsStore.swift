@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 
 /// Everything the user can configure. Shared by the app and the keyboard.
 struct KeyboardSettings: Codable, Equatable {
@@ -36,6 +37,9 @@ struct KeyboardSettings: Codable, Equatable {
     var toolbarItems: [ToolbarItem] = ToolbarItem.defaults
 
     // Look and feel
+    /// Fit the keys to the screen size. When off, `keyboardSize` is used.
+    var autoKeyboardHeight: Bool = true
+    var keyboardSize: KeyboardSize = .normal
     var theme: KeyboardTheme = .system
     var keyPressEffect: KeyPressEffect = .popUp
     /// Click sound on each key (needs Full Access).
@@ -152,6 +156,27 @@ enum KeyboardTheme: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+/// Keyboard height chosen by hand (when Automatic is off).
+enum KeyboardSize: String, Codable, CaseIterable, Identifiable {
+    case smaller, normal, larger
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .smaller: return loc("Smaller")
+        case .normal:  return loc("Normal")
+        case .larger:  return loc("Larger")
+        }
+    }
+    /// Multiplies the reference key size (47 pt on iPhone portrait: 42 / 47 / 52).
+    var scale: CGFloat {
+        switch self {
+        case .smaller: return 0.89
+        case .normal:  return 1
+        case .larger:  return 1.11
+        }
+    }
+}
+
 /// What a key does visually when pressed.
 enum KeyPressEffect: String, Codable, CaseIterable, Identifiable {
     case popUp      // the letter pops up above the finger, like iOS
@@ -200,7 +225,7 @@ extension KeyboardSettings {
         case enabledLanguages, currentLanguage, showNumberRow
         case suggestionsOn, learnWords, historyClearedAt
         case clipboardOn, clipRetention, autoNumberPad, padDigits, toolbarItems
-        case theme, keyPressEffect, keySound, keyVibration
+        case autoKeyboardHeight, keyboardSize, theme, keyPressEffect, keySound, keyVibration
         case updatedAt, schemaVersion
     }
 
@@ -231,6 +256,8 @@ extension KeyboardSettings {
         // Number pad options are no longer shown in the app, so they always use their defaults
         // (pad on in number fields, in the number row's digits; ⇄ on the pad switches to 0–9).
         toolbarItems = list(.toolbarItems, toolbarItems)
+        autoKeyboardHeight = value(.autoKeyboardHeight, autoKeyboardHeight)
+        keyboardSize = value(.keyboardSize, keyboardSize)
         theme = value(.theme, theme)
         keyPressEffect = value(.keyPressEffect, keyPressEffect)
         keySound = value(.keySound, keySound)

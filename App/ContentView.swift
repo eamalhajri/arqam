@@ -68,6 +68,12 @@ struct ContentView: View {
                 }
 
                 Section {
+                    Toggle("Automatic height", isOn: $settings.autoKeyboardHeight)
+                    Picker("Keyboard height", selection: $settings.keyboardSize) {
+                        ForEach(KeyboardSize.allCases) { Text($0.title).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .disabled(settings.autoKeyboardHeight)
                     Picker("Theme", selection: $settings.theme) {
                         ForEach(KeyboardTheme.allCases) { Text($0.title).tag($0) }
                     }
@@ -79,7 +85,7 @@ struct ContentView: View {
                 } header: {
                     Text("Look and feel")
                 } footer: {
-                    Text("Automatic follows your iPhone's light or dark mode. Sound and vibration need Full Access; the sound also follows the silent switch.")
+                    Text("Automatic height fits the keys to your iPhone's screen; turn it off to choose Smaller, Normal or Larger. Automatic theme follows light or dark mode. Sound and vibration need Full Access; the sound also follows the silent switch.")
                 }
 
                 Section {

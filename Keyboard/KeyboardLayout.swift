@@ -57,14 +57,30 @@ struct KeyboardMetrics: Equatable {
     let fontSize: CGFloat
     var edge: CGFloat { spacing / 2 }   // rows run almost to the screen edge
 
-    init(isPad: Bool, compactHeight: Bool) {
+    /// - screenHeight: the screen's long side in points (667 iPhone SE … 956 Pro Max).
+    /// - autoSize: fit the keys to the screen (default). Off: use `size` instead.
+    init(isPad: Bool, compactHeight: Bool, screenHeight: CGFloat = 844,
+         autoSize: Bool = true, size: KeyboardSize = .normal) {
+        // Reference sizes (iPhone 15/16 portrait = 47 pt keys).
+        let base: (h: CGFloat, s: CGFloat, f: CGFloat)
         if isPad {
-            keyHeight = 58; spacing = 8; fontSize = 24
+            base = (58, 8, 24)
         } else if compactHeight {   // iPhone landscape
-            keyHeight = 32; spacing = 5; fontSize = 18
+            base = (32, 5, 18)
         } else {
-            keyHeight = 47; spacing = 7; fontSize = 23
+            base = (47, 7, 23)
         }
+        let scale: CGFloat
+        if autoSize {
+            // iPhone portrait: keys grow with the screen so the keyboard stays ~37% of its height
+            // (SE ≈ 40 pt, 15/16 ≈ 47 pt, Pro Max ≈ 50 pt). Landscape and iPad keep their sizes.
+            scale = (isPad || compactHeight) ? 1 : min(max(screenHeight * 0.0557, 40), 50) / base.h
+        } else {
+            scale = size.scale
+        }
+        keyHeight = (base.h * scale).rounded()
+        spacing = max(4, (base.s * scale).rounded())
+        fontSize = (base.f * scale).rounded()
     }
 }
 

@@ -86,6 +86,14 @@ final class KeyboardState: ObservableObject {
 
     func reload() { settings = SettingsStore.load() }
 
+    /// The screen's long side in points, set by the controller (sizes the keys when Automatic).
+    @Published var screenHeight: CGFloat = 844
+
+    func metrics(isPad: Bool, compactHeight: Bool) -> KeyboardMetrics {
+        KeyboardMetrics(isPad: isPad, compactHeight: compactHeight, screenHeight: screenHeight,
+                        autoSize: settings.autoKeyboardHeight, size: settings.keyboardSize)
+    }
+
     var language: KeyboardLanguage { settings.currentLanguage }
     var rowSystem: NumeralSystem { settings.rowSystem(for: language) }
     var digits: [String] { rowSystem.digits }

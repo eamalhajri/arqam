@@ -349,6 +349,64 @@
         }
       }
     },
+    "Automatic height": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارتفاع تلقائي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altura automática"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauteur automatique"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatische Höhe"
+          }
+        }
+      }
+    },
+    "Automatic height fits the keys to your iPhone's screen; turn it off to choose Smaller, Normal or Larger. Automatic theme follows light or dark mode. Sound and vibration need Full Access; the sound also follows the silent switch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الارتفاع التلقائي يضبط حجم المفاتيح حسب شاشة الآيفون؛ أوقفه لتختار أصغر أو عادي أو أكبر. المظهر التلقائي يتبع الوضع الفاتح أو الداكن. الصوت والاهتزاز يحتاجان إلى «السماح بالوصول الكامل»، والصوت يتبع أيضًا زر الصامت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La altura automática ajusta las teclas a la pantalla del iPhone; desactívala para elegir Más pequeño, Normal o Más grande. El tema automático sigue el modo claro u oscuro. El sonido y la vibración necesitan Acceso completo; el sonido también respeta el modo silencio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La hauteur automatique adapte les touches à l’écran de l’iPhone ; désactivez-la pour choisir Plus petit, Normal ou Plus grand. Le thème automatique suit le mode clair ou sombre. Le son et la vibration nécessitent l’accès complet ; le son respecte aussi le mode silencieux."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die automatische Höhe passt die Tasten an den Bildschirm des iPhone an; schalte sie aus, um Kleiner, Normal oder Größer zu wählen. Das automatische Design folgt dem hellen oder dunklen Modus. Ton und Vibration brauchen vollen Zugriff; der Ton folgt auch dem Stummschalter."
+          }
+        }
+      }
+    },
     "Bengali": {
       "extractionState": "manual",
       "localizations": {
@@ -1480,6 +1538,35 @@
         }
       }
     },
+    "Keyboard height": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ارتفاع لوحة المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altura del teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hauteur du clavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastaturhöhe"
+          }
+        }
+      }
+    },
     "Keyboard settings": {
       "extractionState": "manual",
       "localizations": {
@@ -1563,6 +1650,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sprachen"
+          }
+        }
+      }
+    },
+    "Larger": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أكبر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más grande"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus grand"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größer"
           }
         }
       }
@@ -2056,6 +2172,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keiner"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عادي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
           }
         }
       }
@@ -3303,6 +3448,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Am Anfang einer leeren Zeile in dieser Reihenfolge angezeigt. Ziehe ≡ zum Sortieren. Alles ist auch im Menü der 🙂-Taste (lang drücken)."
+          }
+        }
+      }
+    },
+    "Smaller": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أصغر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Más pequeño"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus petit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kleiner"
           }
         }
       }

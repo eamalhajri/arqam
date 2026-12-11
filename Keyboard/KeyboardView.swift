@@ -11,7 +11,7 @@ struct KeyboardView: View {
     @Environment(\.colorScheme) private var systemScheme
 
     private var metrics: KeyboardMetrics {
-        KeyboardMetrics(isPad: UIDevice.current.userInterfaceIdiom == .pad, compactHeight: vSize == .compact)
+        state.metrics(isPad: UIDevice.current.userInterfaceIdiom == .pad, compactHeight: vSize == .compact)
     }
 
     var body: some View {
