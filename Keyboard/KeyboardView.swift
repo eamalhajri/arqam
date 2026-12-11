@@ -1,0 +1,166 @@
+import SwiftUI
+import UIKit
+
+/// Root view of the keyboard: either the keys or one of the panels.
+struct KeyboardView: View {
+    @ObservedObject var state: KeyboardState
+    let engine: TouchEngine
+    let perform: (KeyAction) -> Void
+
+    @Environment(\.verticalSizeClass) private var vSize
+
+    private var metrics: KeyboardMetrics {
+        KeyboardMetrics(isPad: UIDevice.current.userInterfaceIdiom == .pad, compactHeight: vSize == .compact)
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let m = metrics
+            switch state.panel {
+            case .keys:
+                KeysLayer(state: state, engine: engine, width: geo.size.width, m: m, perform: perform)
+            case .emoji:
+                EmojiPanel(state: state, m: m, perform: perform)
+            case .clipboard:
+                ClipboardPanel(state: state, perform: perform)
+            case .convert:
+                ConvertPanel(state: state, perform: perform)
+            case .settings, .numberTypes, .languages:
+                QuickPanel(state: state, panel: state.panel, perform: perform)
+            }
+        }
+    }
+}
+
+/// The drawn keys plus the touch surface on top.
+private struct KeysLayer: View {
+    @ObservedObject var state: KeyboardState
+    let engine: TouchEngine
+    let width: CGFloat
+    let m: KeyboardMetrics
+    let perform: (KeyAction) -> Void
+
+    var body: some View {
+        let layout = state.layout(width: width, m: m)      // cached: recomputed only when something changes
+        let keys = layout.keys
+        ZStack(alignment: .topLeading) {
+            ForEach(keys) { key in
+                KeyFace(key: key, m: m, pressed: state.pressedKeys.contains(key.id),
+                        swipeOffset: key.kind == .space ? state.spaceSwipeOffset : 0)
+                    .equatable()                                 // only the key that changed redraws
+                    .offset(x: key.frame.minX, y: key.frame.minY)
+            }
+            if let popup = state.popup {
+                PopupStrip(popup: popup, m: m)
+                    .offset(x: popup.geometry.origin.x, y: popup.geometry.origin.y)
+            }
+            TouchSurface(engine: engine, keys: keys, width: width, metrics: m)
+            if let bar = layout.bar {
+                // Above the touch surface so its buttons get their own taps.
+                SuggestionBar(state: state, m: m, perform: perform)
+                    .frame(width: bar.width, height: bar.height)
+                    .offset(x: bar.minX, y: bar.minY)
+            }
+        }
+        .frame(width: width, alignment: .topLeading)
+    }
+}
+
+// MARK: - Key drawing
+
+struct KeyFace: View, Equatable {
+    let key: KeySpec
+    let m: KeyboardMetrics
+    var pressed = false
+    var swipeOffset: CGFloat = 0
+
+    @Environment(\.colorScheme) private var scheme
+
+    static func == (a: KeyFace, b: KeyFace) -> Bool {
+        a.key == b.key && a.pressed == b.pressed && a.swipeOffset == b.swipeOffset && a.m == b.m
+    }
+
+    var body: some View {
+        ZStack {
+            // A darker copy 1pt lower draws the key's bottom edge: much cheaper than .shadow().
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(Color.black.opacity(0.35))
+                .offset(y: 1)
+            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .fill(background)
+            VStack(spacing: 0) {
+                if let image = key.systemImage {
+                    Image(systemName: image).font(.system(size: m.fontSize * 0.8))
+                } else {
+                    Text(key.label)
+                        .font(.system(size: m.fontSize * key.fontScale * (isArabic ? 0.92 : 1)))
+                        .lineLimit(1).minimumScaleFactor(0.4)
+                        // Arabic letters hang below the line (ج ع ي س…): lift them so they sit centred.
+                        .offset(y: isArabic ? -m.fontSize * key.fontScale * 0.12 : 0)
+                        .foregroundColor(key.kind == .space ? .secondary : .primary)
+                        .environment(\.layoutDirection, .leftToRight)
+                }
+                if let caption = key.caption {
+                    Text(caption)
+                        .font(.system(size: max(9, m.fontSize * 0.42), weight: .medium))
+                        .foregroundColor(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.6)
+                }
+            }
+            .padding(.horizontal, 2)
+            .offset(x: swipeOffset)
+        }
+        .foregroundColor(.primary)
+        .frame(width: max(key.frame.width, 1), height: key.frame.height)
+        .clipShape(Rectangle().inset(by: key.kind == .space ? 0 : -20))   // only the space bar clips (swipe)
+    }
+
+    private var isArabic: Bool {
+        key.label.unicodeScalars.contains { (0x0600...0x06FF).contains($0.value) || (0xFB50...0xFDFF).contains($0.value) }
+    }
+
+    private var background: Color {
+        let dark = scheme == .dark
+        let light = dark ? Color(white: 0.42) : Color.white
+        let grey = dark ? Color(white: 0.27) : Color(white: 0.68)
+        if key.on { return light }
+        switch key.style {
+        case .normal:  return pressed ? grey : light
+        case .special: return pressed ? light : grey
+        }
+    }
+}
+
+/// The long-press choices. Drawn inside the keyboard (iOS clips keyboard extensions at their top edge).
+struct PopupStrip: View {
+    let popup: KeyPopup
+    let m: KeyboardMetrics
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let g = popup.geometry
+        HStack(spacing: 0) {
+            ForEach(Array(popup.options.enumerated()), id: \.offset) { i, opt in
+                VStack(spacing: 1) {
+                    if let image = opt.systemImage {
+                        Image(systemName: image).font(.system(size: m.fontSize * 0.8))
+                    } else {
+                        Text(opt.label).font(.system(size: m.fontSize)).lineLimit(1).minimumScaleFactor(0.5)
+                    }
+                    if let caption = opt.caption ?? (opt.systemImage != nil ? opt.label : nil) {
+                        Text(caption).font(.system(size: 9, weight: .medium)).opacity(0.75).lineLimit(1)
+                    }
+                }
+                .frame(width: g.cell.width, height: g.cell.height)
+                .background(RoundedRectangle(cornerRadius: 6).fill(i == popup.selected ? Color.accentColor : .clear))
+                .foregroundColor(i == popup.selected ? .white : .primary)
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .padding(3)
+        .background(RoundedRectangle(cornerRadius: 9)
+            .fill(scheme == .dark ? Color(white: 0.42) : .white)
+            .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2))
+        .allowsHitTesting(false)
+    }
+}

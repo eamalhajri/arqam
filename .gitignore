@@ -1,0 +1,8 @@
+signing/
+*.p12
+*.p8
+*.mobileprovision
+*.cer
+build/
+*.xcodeproj/
+DerivedData/

@@ -1,0 +1,109 @@
+# Builds Arqam on a GitHub-hosted Mac and uploads it to TestFlight.
+# Trigger it from Linux with:  gh workflow run testflight.yml
+# (or push to main). Required repository secrets are listed in README.md.
+name: TestFlight
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+jobs:
+  testflight:
+    runs-on: macos-26          # macOS 26 + Xcode 26 (App Store Connect requires the iOS 26 SDK)
+    timeout-minutes: 45
+    env:
+      KEYCHAIN: build.keychain-db
+      KEYCHAIN_PASSWORD: ${{ github.run_id }}-temp
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Install signing certificate
+        env:
+          P12_BASE64: ${{ secrets.DIST_CERT_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
+        run: |
+          echo "$P12_BASE64" | base64 --decode > dist.p12
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import dist.p12 -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" $(security list-keychains -d user | tr -d '"')
+          security find-identity -v -p codesigning "$KEYCHAIN"
+          rm dist.p12
+
+      - name: Install provisioning profiles
+        env:
+          APP_PROFILE: ${{ secrets.APP_PROFILE_BASE64 }}
+          KB_PROFILE: ${{ secrets.KEYBOARD_PROFILE_BASE64 }}
+        run: |
+          for dir in "$HOME/Library/MobileDevice/Provisioning Profiles" \
+                     "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+            mkdir -p "$dir"
+            for p in APP_PROFILE KB_PROFILE; do
+              echo "${!p}" | base64 --decode > tmp.mobileprovision
+              security cms -D -i tmp.mobileprovision > tmp.plist
+              uuid=$(/usr/libexec/PlistBuddy -c 'Print :UUID' tmp.plist)
+              cp tmp.mobileprovision "$dir/$uuid.mobileprovision"
+              echo "Installed $p -> $uuid"
+            done
+          done
+          rm tmp.mobileprovision tmp.plist
+
+      - name: Archive
+        run: |
+          mkdir -p build
+          xcodebuild archive \
+            -project Arqam.xcodeproj \
+            -scheme Arqam \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/Arqam.xcarchive \
+            DEVELOPMENT_TEAM=${{ secrets.APPLE_TEAM_ID }} \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} \
+            OTHER_CODE_SIGN_FLAGS="--keychain $KEYCHAIN" \
+            > build/archive.log 2>&1 || { grep -E "error:|warning: .*sign" build/archive.log | head -n 40; tail -n 60 build/archive.log; exit 1; }
+          tail -n 5 build/archive.log
+
+      - name: Export IPA
+        run: |
+          plutil -replace teamID -string "${{ secrets.APPLE_TEAM_ID }}" ci/ExportOptions.plist
+          xcodebuild -exportArchive \
+            -archivePath build/Arqam.xcarchive \
+            -exportOptionsPlist ci/ExportOptions.plist \
+            -exportPath build/export
+          ls -la build/export
+
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          echo "$ASC_KEY_P8_BASE64" | base64 --decode > ~/.appstoreconnect/private_keys/AuthKey_${ASC_KEY_ID}.p8
+          xcrun altool --upload-app -f build/export/Arqam.ipa -t ios \
+            --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+
+      - name: Keep the IPA as a build artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Arqam-${{ github.run_number }}
+          path: |
+            build/export/*.ipa
+            build/archive.log
+          if-no-files-found: ignore
+
+      - name: Clean up keychain
+        if: always()
+        run: security delete-keychain "$KEYCHAIN" || true
