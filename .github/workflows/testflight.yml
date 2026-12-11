@@ -16,7 +16,7 @@ jobs:
       KEYCHAIN: build.keychain-db
       KEYCHAIN_PASSWORD: ${{ github.run_id }}-temp
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Show Xcode
         run: xcodebuild -version
@@ -96,7 +96,7 @@ jobs:
 
       - name: Keep the IPA as a build artifact
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: Arqam-${{ github.run_number }}
           path: |
