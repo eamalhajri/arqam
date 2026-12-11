@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Emoji data bundled with the keyboard (emoji.json, Emoji 15.0 so every one shows on iOS 17+).
 /// Source: unicode-emoji-json (MIT).
@@ -25,90 +26,219 @@ struct EmojiGroup: Decodable, Identifiable {
 
 /// Emoji, swiped side to side like the iPhone and SwiftKey emoji keyboards.
 /// "Most used" comes first; the category bar follows as you swipe and jumps when tapped.
+///
+/// The grid is a UIKit collection view that recycles its cells: only the ~50 emoji on screen
+/// exist at any time, however far you swipe. (A SwiftUI grid per category kept every emoji it
+/// had shown in memory, and iOS stops a keyboard that goes over its small memory limit.)
 struct EmojiPanel: View {
     @ObservedObject var state: KeyboardState
     let m: KeyboardMetrics
     let perform: (KeyAction) -> Void
 
-    @State private var visible: String? = "most"
+    @State private var visible: String? = nil
+    @State private var jump: EmojiGrid.Jump? = nil
+    /// "Most used" as it was when the panel opened, so it doesn't reshuffle under your finger.
+    @State private var most: [String]? = nil
     private var groups: [EmojiGroup] { EmojiGroup.all }
-    private var cell: CGFloat { m.keyHeight }
 
-    private struct Section: Identifiable { let id: String; let title: String; let emojis: [String] }
-
-    private var sections: [Section] {
-        var list: [Section] = []
-        let most = state.mostUsedEmoji
-        if !most.isEmpty { list.append(Section(id: "most", title: loc("Most used"), emojis: most)) }
-        list += groups.map { Section(id: $0.name, title: loc($0.name), emojis: $0.emojis) }
+    private var sections: [EmojiGrid.Section] {
+        var list: [EmojiGrid.Section] = []
+        let most = self.most ?? state.mostUsedEmoji
+        if !most.isEmpty { list.append(EmojiGrid.Section(id: "most", title: loc("Most used"), emojis: most)) }
+        for g in groups { list.append(EmojiGrid.Section(id: g.name, title: loc(g.name), emojis: g.emojis)) }
         return list
     }
 
     var body: some View {
+        let sections = self.sections
         VStack(spacing: 0) {
             Text((sections.first { $0.id == visible } ?? sections.first)?.title.uppercased() ?? "")
                 .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 2)
 
-            ScrollViewReader { proxy in
-              GeometryReader { geo in
-                let rows = max(3, Int(geo.size.height / cell))   // as many rows as fit
-                ScrollView(.horizontal, showsIndicators: false) {
-                    LazyHStack(alignment: .top, spacing: 14) {
-                        ForEach(sections) { section in
-                            LazyHGrid(rows: Array(repeating: GridItem(.fixed(cell), spacing: 0), count: rows), spacing: 0) {
-                                ForEach(Array(section.emojis.enumerated()), id: \.offset) { _, e in
-                                    Button {
-                                        perform(.insert(e))
-                                        state.noteEmoji(e)
-                                    } label: {
-                                        Text(e).font(.system(size: cell * 0.7)).frame(width: cell + 2, height: cell)
-                                    }
-                                    .buttonStyle(.plain)
-                                }
-                            }
-                            .id(section.id)
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, 6)
-                }
-                .scrollPosition(id: $visible, anchor: .leading)
-              }
-              .frame(maxHeight: .infinity)
-
-                // Bottom bar: ABC · categories · delete
-                HStack(spacing: 0) {
-                    Button { perform(.showPanel(.keys)) } label: {
-                        Text(state.language.lettersLabel).font(.system(size: 15, weight: .semibold))
-                            .frame(width: 48, height: 36)
-                    }
-                    HStack(spacing: 0) {
-                        if !state.mostUsedEmoji.isEmpty { categoryButton("🕘", id: "most", proxy: proxy) }
-                        ForEach(groups) { g in categoryButton(g.icon, id: g.name, proxy: proxy) }
-                    }
-                    .frame(maxWidth: .infinity)
-                    Button { perform(.backspace) } label: {
-                        Image(systemName: "delete.left").font(.system(size: 18)).frame(width: 48, height: 36)
-                    }
-                }
-                .foregroundColor(.primary)
-                .padding(.vertical, 4)
-                .background(Color.primary.opacity(0.06))
+            EmojiGrid(sections: sections, cell: m.keyHeight, visible: $visible, jump: jump) { e in
+                perform(.insert(e))
+                state.noteEmoji(e)
             }
+            .frame(maxHeight: .infinity)
+
+            // Bottom bar: ABC · categories · delete
+            HStack(spacing: 0) {
+                Button { perform(.showPanel(.keys)) } label: {
+                    Text(state.language.lettersLabel).font(.system(size: 15, weight: .semibold))
+                        .frame(width: 48, height: 36)
+                }
+                HStack(spacing: 0) {
+                    if sections.first?.id == "most" { categoryButton("🕘", id: "most", current: sections.first?.id) }
+                    ForEach(groups) { g in categoryButton(g.icon, id: g.name, current: sections.first?.id) }
+                }
+                .frame(maxWidth: .infinity)
+                Button { perform(.backspace) } label: {
+                    Image(systemName: "delete.left").font(.system(size: 18)).frame(width: 48, height: 36)
+                }
+            }
+            .foregroundColor(.primary)
+            .padding(.vertical, 4)
+            .background(Color.primary.opacity(0.06))
+        }
+        .onAppear { most = state.mostUsedEmoji }
+    }
+
+    private func categoryButton(_ icon: String, id: String, current first: String?) -> some View {
+        let selected = (visible ?? first) == id
+        return Button {
+            visible = id
+            jump = EmojiGrid.Jump(section: id, serial: (jump?.serial ?? 0) + 1)
+        } label: {
+            Text(icon).font(.system(size: 18)).frame(maxWidth: .infinity, minHeight: 32)
+                .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Color.primary.opacity(0.14) : .clear))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// Horizontally scrolling emoji grid with recycled cells.
+struct EmojiGrid: UIViewRepresentable {
+    struct Section: Equatable { let id: String; let title: String; let emojis: [String] }
+    /// A request to scroll to a category; `serial` makes tapping the same one again work.
+    struct Jump: Equatable { let section: String; let serial: Int }
+
+    let sections: [Section]
+    let cell: CGFloat
+    @Binding var visible: String?
+    let jump: Jump?
+    let onTap: (String) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIView(context: Context) -> UICollectionView {
+        let layout = UICollectionViewFlowLayout()
+        layout.scrollDirection = .horizontal
+        layout.minimumLineSpacing = 0
+        layout.minimumInteritemSpacing = 0
+        layout.itemSize = CGSize(width: cell + 2, height: cell)
+        layout.sectionInset = UIEdgeInsets(top: 0, left: 6, bottom: 0, right: 8)
+        let view = UICollectionView(frame: .zero, collectionViewLayout: layout)
+        view.backgroundColor = .clear
+        view.showsHorizontalScrollIndicator = false
+        view.alwaysBounceVertical = false
+        view.register(EmojiCell.self, forCellWithReuseIdentifier: EmojiCell.reuseID)
+        view.dataSource = context.coordinator
+        view.delegate = context.coordinator
+        context.coordinator.sections = sections
+        return view
+    }
+
+    func updateUIView(_ view: UICollectionView, context: Context) {
+        let c = context.coordinator
+        c.parent = self
+        if c.sections != sections {
+            c.sections = sections
+            view.reloadData()
+        }
+        if let layout = view.collectionViewLayout as? UICollectionViewFlowLayout,
+           layout.itemSize.height != cell {
+            layout.itemSize = CGSize(width: cell + 2, height: cell)
+            view.reloadData()
+        }
+        if let jump, jump != c.lastJump, let index = sections.firstIndex(where: { $0.id == jump.section }) {
+            c.lastJump = jump
+            c.scroll(view, toSection: index)
         }
     }
 
-    private func categoryButton(_ icon: String, id: String, proxy: ScrollViewProxy) -> some View {
-        Button {
-            visible = id
-            proxy.scrollTo(id, anchor: .leading)
-        } label: {
-            Text(icon).font(.system(size: 18)).frame(maxWidth: .infinity, minHeight: 32)
-                .background(RoundedRectangle(cornerRadius: 7).fill(visible == id ? Color.primary.opacity(0.14) : .clear))
+    final class Coordinator: NSObject, UICollectionViewDataSource, UICollectionViewDelegate {
+        var parent: EmojiGrid
+        var sections: [Section] = []
+        var lastJump: Jump?
+        private var jumping = false
+
+        init(_ parent: EmojiGrid) { self.parent = parent }
+
+        func numberOfSections(in collectionView: UICollectionView) -> Int { sections.count }
+
+        func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int {
+            sections[section].emojis.count
         }
-        .buttonStyle(.plain)
+
+        func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
+            let cell = collectionView.dequeueReusableCell(withReuseIdentifier: EmojiCell.reuseID, for: indexPath)
+            if let cell = cell as? EmojiCell, sections.indices.contains(indexPath.section) {
+                let list = sections[indexPath.section].emojis
+                if list.indices.contains(indexPath.item) {
+                    cell.set(list[indexPath.item], size: parent.cell * 0.7)
+                }
+            }
+            return cell
+        }
+
+        func collectionView(_ collectionView: UICollectionView, didSelectItemAt indexPath: IndexPath) {
+            collectionView.deselectItem(at: indexPath, animated: false)
+            guard sections.indices.contains(indexPath.section),
+                  sections[indexPath.section].emojis.indices.contains(indexPath.item) else { return }
+            parent.onTap(sections[indexPath.section].emojis[indexPath.item])
+        }
+
+        func scroll(_ view: UICollectionView, toSection index: Int) {
+            view.layoutIfNeeded()
+            guard view.numberOfItems(inSection: index) > 0,
+                  let attrs = view.layoutAttributesForItem(at: IndexPath(item: 0, section: index)) else { return }
+            let maxX = max(0, view.contentSize.width - view.bounds.width)
+            jumping = true
+            view.setContentOffset(CGPoint(x: min(max(0, attrs.frame.minX - 6), maxX), y: 0), animated: false)
+            jumping = false
+        }
+
+        /// Keeps the category bar in step with what's on screen.
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            guard !jumping, let view = scrollView as? UICollectionView else { return }
+            let probe = CGPoint(x: view.contentOffset.x + 12, y: parent.cell / 2)
+            guard let path = view.indexPathForItem(at: probe), sections.indices.contains(path.section) else { return }
+            let id = sections[path.section].id
+            if parent.visible != id {
+                DispatchQueue.main.async { [weak self] in self?.parent.visible = id }
+            }
+        }
+    }
+}
+
+/// One emoji in the grid. Reused as the grid scrolls.
+final class EmojiCell: UICollectionViewCell {
+    static let reuseID = "emoji"
+    private let label = UILabel()
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        label.textAlignment = .center
+        label.adjustsFontSizeToFitWidth = true
+        label.minimumScaleFactor = 0.6
+        label.translatesAutoresizingMaskIntoConstraints = false
+        contentView.addSubview(label)
+        NSLayoutConstraint.activate([
+            label.leadingAnchor.constraint(equalTo: contentView.leadingAnchor),
+            label.trailingAnchor.constraint(equalTo: contentView.trailingAnchor),
+            label.topAnchor.constraint(equalTo: contentView.topAnchor),
+            label.bottomAnchor.constraint(equalTo: contentView.bottomAnchor)
+        ])
+        contentView.layer.cornerRadius = 8
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    func set(_ emoji: String, size: CGFloat) {
+        if label.font.pointSize != size { label.font = .systemFont(ofSize: size) }
+        label.text = emoji
+    }
+
+    override var isHighlighted: Bool {
+        didSet { contentView.backgroundColor = isHighlighted ? UIColor.label.withAlphaComponent(0.12) : .clear }
+    }
+
+    override func prepareForReuse() {
+        super.prepareForReuse()
+        label.text = nil
+        contentView.backgroundColor = .clear
     }
 }
 
