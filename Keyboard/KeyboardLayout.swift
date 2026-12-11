@@ -54,7 +54,7 @@ struct KeyboardMetrics: Equatable {
         } else if compactHeight {   // iPhone landscape
             keyHeight = 32; spacing = 5; fontSize = 18
         } else {
-            keyHeight = 44; spacing = 6; fontSize = 22
+            keyHeight = 47; spacing = 7; fontSize = 23
         }
     }
 }
@@ -307,18 +307,33 @@ enum KeyboardLayout {
 
     static func popupGeometry(for key: KeySpec, count: Int, width W: CGFloat, m: KeyboardMetrics) -> PopupGeometry {
         let base = (W - 2 * m.edge - 9 * m.spacing) / 10
-        let cellH = m.keyHeight + 8
+        var cellH = m.keyHeight + 8
         let cellW = min(max(base * 1.05, 40), (W - 2 * m.edge - 6) / CGFloat(count))
         let total = cellW * CGFloat(count) + 6
         // First option (what a tap types) sits over the pressed key. Near the right edge the
         // strip grows leftwards instead (options reversed), so that option stays under the finger.
         let preferredX = key.frame.midX - cellW / 2 - 3
-        let reversed = preferredX + total > W - m.edge && key.frame.midX > W / 2
-        let x = reversed ? max(m.edge, key.frame.midX + cellW / 2 + 3 - total)
+        var reversed = preferredX + total > W - m.edge && key.frame.midX > W / 2
+        var x = reversed ? max(m.edge, key.frame.midX + cellW / 2 + 3 - total)
                          : min(max(m.edge, preferredX), W - total - m.edge)
-        // Above the key when there's room inside the keyboard, otherwise over its row.
-        let above = key.frame.minY - cellH - 6 - 4
-        let y = above >= 0 ? above : max(0, key.frame.minY - 4)
+        // Always try to open ABOVE the finger, never under it.
+        var y = key.frame.minY - cellH - 6 - 4
+        if y < 0 {
+            // Top row (the number row): use shorter cells that fit in the space above the key,
+            // drawn over the suggestion bar while the finger is down.
+            let room = key.frame.minY - 2 - 6
+            if room >= 30 {
+                cellH = room; y = 0
+            } else {
+                // No room above at all: open beside the finger on the same row.
+                y = max(0, key.frame.minY - 4)
+                if key.frame.midX < W / 2 {
+                    reversed = false; x = min(key.frame.maxX + 4, W - total - m.edge)
+                } else {
+                    reversed = true; x = max(m.edge, key.frame.minX - 4 - total)
+                }
+            }
+        }
         return PopupGeometry(origin: CGPoint(x: x, y: y), cell: CGSize(width: cellW, height: cellH),
                              columns: count, reversed: reversed)
     }
