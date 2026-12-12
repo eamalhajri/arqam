@@ -67,13 +67,11 @@ final class KeyboardViewController: UIInputViewController {
         state.reloadClips()
         captureClipboard()
         updateHeight()
-        autoCapitalizeIfNeeded()
-        refreshSuggestions()
+        syncWithText()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        captureClipboard()   // pick up anything copied while the keyboard was hidden
     }
 
     override func viewWillDisappear(_ animated: Bool) {
@@ -112,9 +110,7 @@ final class KeyboardViewController: UIInputViewController {
     override func textDidChange(_ textInput: UITextInput?) {
         super.textDidChange(textInput)
         updateNumberPad()
-        autoCapitalizeIfNeeded()
-        refreshSuggestions()
-        captureClipboard()
+        scheduleTextSync()
     }
 
     // MARK: - Actions
@@ -137,6 +133,7 @@ final class KeyboardViewController: UIInputViewController {
             // Punctuation ends a word: learn it first.
             if let c = text.first, !WordContext.isWordCharacter(c), !c.isNumber { learnCurrentWord() }
             state.freshClip = nil          // typing replaces the "just copied" chip with suggestions
+            if state.clipWaiting { state.clipWaiting = false }
             textDocumentProxy.insertText(text)
             if state.shift == .on { state.shift = .off }
 
@@ -145,17 +142,17 @@ final class KeyboardViewController: UIInputViewController {
 
         case .backspace:
             textDocumentProxy.deleteBackward()
-            autoCapitalizeIfNeeded()
+            scheduleTextSync()
 
         case .space:
             learnCurrentWord()
             textDocumentProxy.insertText(" ")
-            autoCapitalizeIfNeeded()
+            scheduleTextSync()
 
         case .returnKey:
             learnCurrentWord()
             textDocumentProxy.insertText("\n")
-            autoCapitalizeIfNeeded()
+            scheduleTextSync()
 
         case .acceptSuggestion(let word):
             let (partial, previous) = WordContext.split(textDocumentProxy.documentContextBeforeInput ?? "")
@@ -183,7 +180,7 @@ final class KeyboardViewController: UIInputViewController {
         case .switchLanguage(let forward):
             state.switchLanguage(forward: forward)
             updateHeight()
-            autoCapitalizeIfNeeded()
+            scheduleTextSync()
 
         case .nextKeyboard:
             advanceToNextInputMode()
@@ -203,6 +200,12 @@ final class KeyboardViewController: UIInputViewController {
         case .insertEmoji(let e):
             textDocumentProxy.insertText(e)
             state.noteEmoji(e)
+
+        case .pasteText(let text):
+            textDocumentProxy.insertText(text)
+            state.clipWaiting = false
+            if state.settings.clipboardOn, text.count <= ClipboardStore.maxClipLength { state.addClip(text) }
+            if state.panel == .clipboard { state.panel = .keys }
 
         case .startEmojiSearch:
             engine.cancelAll()
@@ -225,7 +228,7 @@ final class KeyboardViewController: UIInputViewController {
             state.toggleNumberRow()
             updateHeight()
         }
-        refreshSuggestions()
+        scheduleTextSync()
     }
 
     // MARK: - Suggestions
@@ -247,8 +250,30 @@ final class KeyboardViewController: UIInputViewController {
         predictorQueue.async { [predictor] in predictor.learn(partial, after: previous, language: lang) }
     }
 
-    private func refreshSuggestions() {
+    // MARK: - After each key
+
+    private var syncPending = false
+
+    /// Reading the text before the cursor is a call to the app being typed in, which is slow.
+    /// So the follow-up work after a key (Shift, suggestions) runs once per burst of keys, with
+    /// one read, instead of several reads after every key.
+    private func scheduleTextSync() {
+        guard !syncPending else { return }
+        syncPending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.syncPending = false
+            self.syncWithText()
+        }
+    }
+
+    private func syncWithText() {
         let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        autoCapitalize(before)
+        refreshSuggestions(before)
+    }
+
+    private func refreshSuggestions(_ before: String) {
         // Icons at the start of an empty line (empty field, right after a line break,
         // or deleted back to the line start); words as soon as the line has text.
         let hasText = !before.isEmpty && !before.hasSuffix("\n")
@@ -396,31 +421,30 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: - Clipboard
 
-    /// Adds newly copied text to the clipboard list. Reading the pasteboard needs Full Access.
+    /// Notices that something new was copied, WITHOUT reading it: reading the clipboard is what
+    /// makes iOS ask "Allow Paste?". The bar then shows iOS's own Paste button, which hands the
+    /// text over with no question, and it's added to the clipboard list at that moment.
     private func captureClipboard() {
         if state.hasFullAccess != hasFullAccess { state.hasFullAccess = hasFullAccess }
         if hasFullAccess { FullAccessStatus.confirm() }
         guard state.settings.clipboardOn, hasFullAccess else { return }
         let pb = UIPasteboard.general
         let defaults = UserDefaults.standard
-        guard pb.changeCount != defaults.integer(forKey: pasteboardCountKey) else { return }
-        defaults.set(pb.changeCount, forKey: pasteboardCountKey)
-        guard pb.hasStrings, let text = pb.string, !text.isEmpty else { return }
-        // Very long copies (whole documents) stay in iOS's own clipboard but aren't kept in
-        // Arqam's list, so the list stays small in the keyboard's limited memory.
-        guard text.count <= ClipboardStore.maxClipLength else { return }
-        state.addClip(text)
+        let count = pb.changeCount
+        guard count != defaults.integer(forKey: pasteboardCountKey) else { return }
+        defaults.set(count, forKey: pasteboardCountKey)
+        if pb.hasStrings { state.clipWaiting = true }      // asks only "is there text?", which iOS allows silently
     }
 
-    private func autoCapitalizeIfNeeded() {
+    private func autoCapitalize(_ before: String) {
         guard state.language.isCased, state.shift != .locked else { return }
         if textDocumentProxy.autocapitalizationType == UITextAutocapitalizationType.none { return }
-        let before = textDocumentProxy.documentContextBeforeInput ?? ""
         let trimmed = before.trimmingCharacters(in: .whitespaces)
         let startOfSentence = trimmed.isEmpty
             || (before.hasSuffix(" ") && [".", "!", "?"].contains(String(trimmed.suffix(1))))
             || before.hasSuffix("\n")
-        state.shift = startOfSentence ? .on : .off
+        let wanted: ShiftState = startOfSentence ? .on : .off
+        if state.shift != wanted { state.shift = wanted }   // only redraw when it actually changes
     }
 
     // MARK: - Sizing

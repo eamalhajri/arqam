@@ -27,6 +27,7 @@ enum KeyAction {
     case openNumberPad
     case openApp                       // the Arqam app's settings
     case insertEmoji(String)           // an emoji from search results (always goes into the text)
+    case pasteText(String)             // from iOS's Paste button: types it and keeps it in the clipboard list
     case startEmojiSearch
     case endEmojiSearch                // back to the emoji panel
 }
@@ -66,6 +67,8 @@ final class KeyboardState: ObservableObject {
     @Published private(set) var clips: [ClipItem] = []
     /// A clip copied in the last few minutes, offered as the first suggestion (like SwiftKey).
     @Published var freshClip: ClipItem?
+    /// Something new was copied (seen without reading it); the bar offers iOS's Paste button.
+    @Published var clipWaiting = false
     @Published var hasFullAccess = false
 
     // Number pad
@@ -197,7 +200,6 @@ final class KeyboardState: ObservableObject {
 
     func addClip(_ text: String) {
         clips = ClipboardStore.add(text, retention: settings.clipRetention)
-        freshClip = clips.first
     }
 
     func togglePin(_ item: ClipItem) {

@@ -146,6 +146,35 @@
         }
       }
     },
+    "All settings in the Arqam app": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "كل الإعدادات في تطبيق أرقام"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los ajustes en la app Arqam"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tous les réglages dans l’app Arqam"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle Einstellungen in der Arqam-App"
+          }
+        }
+      }
+    },
     "Animals & Nature": {
       "extractionState": "manual",
       "localizations": {
@@ -809,6 +838,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kopiere Text in einer beliebigen App, dann erscheint er hier (oder tippe auf Einsetzen). Tippe auf die Nadel, um ihn zu behalten."
+          }
+        }
+      }
+    },
+    "Copy text in any app, then tap Paste: it's typed and kept here. Tap the pin to save a clip for later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انسخ نصًا في أي تطبيق ثم اضغط «لصق»: يُكتب ويُحفظ هنا. اضغط الدبوس لحفظ المقطع لاحقًا."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia texto en cualquier app y toca Pegar: se escribe y se guarda aquí. Toca el pin para guardarlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiez du texte dans n’importe quelle app, puis touchez Coller : il est saisi et gardé ici. Touchez l’épingle pour le garder."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopiere Text in einer App und tippe auf Einsetzen: Er wird eingefügt und hier behalten. Tippe auf die Nadel, um ihn zu sichern."
           }
         }
       }

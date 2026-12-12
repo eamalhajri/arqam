@@ -99,7 +99,13 @@ final class TouchEngine {
             if !t.slid && hypot(p.x - t.start.x, p.y - t.start.y) < 8 { return }
             t.slid = true
             tracked[id] = t
-            let idx = KeyboardLayout.popupIndex(at: p, geometry: popup.geometry)
+            var idx = KeyboardLayout.popupIndex(at: p, geometry: popup.geometry)
+            if Self.isMenu(popup.options) {
+                // A menu choice only counts with the finger actually on it.
+                let g = popup.geometry
+                let area = CGRect(origin: g.origin, size: g.size).insetBy(dx: -6, dy: -6)
+                if !area.contains(p) { idx = -1 }
+            }
             if idx != popup.selected { popup.selected = idx; state.popup = popup }
             return
         }
@@ -155,8 +161,21 @@ final class TouchEngine {
         let g = KeyboardLayout.popupGeometry(for: key, count: key.alternates.count, width: width, m: metrics)
         popupOwner = owner
         state.pressedKeys.remove(key.id)
-        // The first option (what a plain release types) starts selected, right above the key.
-        state.popup = KeyPopup(keyID: key.id, options: key.alternates, selected: 0, geometry: g)
+        // Characters: the first option (what a plain release types) starts selected, right above
+        // the key. Menus (the emoji key's Settings) start with nothing selected, so letting go
+        // without sliding onto a choice does nothing.
+        state.popup = KeyPopup(keyID: key.id, options: key.alternates,
+                               selected: Self.isMenu(key.alternates) ? -1 : 0, geometry: g)
+    }
+
+    /// True when the popup holds commands (a menu) rather than characters to type.
+    static func isMenu(_ options: [PopupOption]) -> Bool {
+        !options.isEmpty && options.allSatisfy {
+            switch $0.command {
+            case .insert, .digit: return false
+            default:              return true
+            }
+        }
     }
 
     private func run(_ command: PopupCommand) {

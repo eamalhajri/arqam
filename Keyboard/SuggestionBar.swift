@@ -13,7 +13,18 @@ struct SuggestionBar: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if let clip = state.freshClip, state.settings.clipboardOn {
+            if state.clipWaiting, state.settings.clipboardOn {
+                // iOS's own Paste button: pastes what was just copied without the "Allow Paste?" question.
+                Spacer(minLength: 0)
+                PasteButton(payloadType: String.self) { strings in
+                    guard let text = strings.first else { return }
+                    DispatchQueue.main.async { perform(.pasteText(text)) }
+                }
+                .labelStyle(.titleAndIcon)
+                .buttonBorderShape(.capsule)
+                Spacer(minLength: 0)
+                toolButton("xmark") { state.clipWaiting = false }
+            } else if let clip = state.freshClip, state.settings.clipboardOn {
                 Button { perform(.pasteClip(clip)) } label: {
                     HStack(spacing: 6) {
                         Image(systemName: "doc.on.clipboard")
@@ -108,7 +119,7 @@ struct SuggestionBar: View {
         case .numberPad:  perform(.openNumberPad)
         case .numberType: perform(.showPanel(.numberTypes))
         case .language:   perform(.showPanel(.languages))
-        case .settings:   perform(.openApp)
+        case .settings:   perform(.showPanel(.settings))   // quick settings inside the keyboard; the 🙂 key's menu opens the app
         }
     }
 
@@ -155,18 +166,16 @@ struct ClipboardPanel: View {
                     // iOS doesn't let the keyboard read the clipboard by itself.
                     PasteButton(payloadType: String.self) { strings in
                         guard let text = strings.first else { return }
-                        DispatchQueue.main.async { state.addClip(text) }
+                        DispatchQueue.main.async { perform(.pasteText(text)) }
                     }
                     .labelStyle(.titleAndIcon)
                     .buttonBorderShape(.capsule)
                     .padding(.vertical, 2)
-                    if !state.hasFullAccess {
-                        note(loc("To collect what you copy automatically, turn on Allow Full Access: Settings › General › Keyboard › Keyboards › Arqam. Until then, tap Paste above to add a copied item."))
-                    }
+
                     section(loc("Saved"), state.clips.filter(\.pinned))
                     section(loc("Recent"), state.clips.filter { !$0.pinned })
                     if state.clips.isEmpty {
-                        note(loc("Copy text in any app and it appears here (or tap Paste). Tap the pin to save a clip for later."))
+                        note(loc("Copy text in any app, then tap Paste: it's typed and kept here. Tap the pin to save a clip for later."))
                     }
                 }
                 .padding(.horizontal, 10).padding(.bottom, 10)

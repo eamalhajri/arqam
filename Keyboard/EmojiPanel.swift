@@ -447,6 +447,7 @@ struct QuickPanel: View {
             rowButton(loc("Number pad"), detail: "", checked: false) { perform(.openNumberPad) }
             rowButton(loc("Number type"), detail: state.rowSystem.keyLabel, checked: false) { perform(.showPanel(.numberTypes)) }
             rowButton(loc("Language"), detail: state.language.code, checked: false) { perform(.showPanel(.languages)) }
+            rowButton(loc("All settings in the Arqam app"), detail: "", checked: false) { perform(.openApp) }
         }
     }
 
