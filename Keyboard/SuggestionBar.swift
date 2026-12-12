@@ -119,6 +119,7 @@ struct SuggestionBar: View {
         case .numberPad:  perform(.openNumberPad)
         case .numberType: perform(.showPanel(.numberTypes))
         case .language:   perform(.showPanel(.languages))
+        case .hideKeyboard: perform(.dismissKeyboard)
         case .settings:   perform(.showPanel(.settings))   // quick settings inside the keyboard; the 🙂 key's menu opens the app
         }
     }

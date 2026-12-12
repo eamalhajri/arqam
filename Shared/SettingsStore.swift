@@ -57,7 +57,7 @@ struct KeyboardSettings: Codable, Equatable {
     /// Version of this saved format. Bump it when a new build has to change saved values
     /// (see `migrated()`); just adding a new setting with a default does NOT need a bump.
     var schemaVersion: Int = KeyboardSettings.currentSchema
-    static let currentSchema = 3
+    static let currentSchema = 4
 
     /// The number type shown on the row for a language.
     func rowSystem(for language: KeyboardLanguage) -> NumeralSystem {
@@ -102,11 +102,11 @@ struct KeyboardSettings: Codable, Equatable {
 
 /// Icons the user can put in the keyboard's top bar.
 enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
-    case settings, clipboard, emoji, numberPad, numberType, language
+    case settings, clipboard, emoji, numberPad, numberType, language, hideKeyboard
     var id: String { rawValue }
 
     /// What a new user gets.
-    static let defaults: [ToolbarItem] = [.settings, .numberType, .clipboard]
+    static let defaults: [ToolbarItem] = [.settings, .numberType, .clipboard, .hideKeyboard]
 
     var title: String {
         switch self {
@@ -116,6 +116,7 @@ enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
         case .numberType: return loc("Number type")
         case .language:   return loc("Language")
         case .settings:   return loc("Settings")
+        case .hideKeyboard: return loc("Hide keyboard")
         }
     }
 
@@ -128,6 +129,7 @@ enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
         case .numberType: return "textformat.123"
         case .language:   return "globe"
         case .settings:   return "gearshape"
+        case .hideKeyboard: return "keyboard.chevron.compact.down"
         }
     }
 }
@@ -142,16 +144,23 @@ enum PadDigits: String, Codable, CaseIterable, Identifiable {
 
 /// Keyboard colours.
 enum KeyboardTheme: String, Codable, CaseIterable, Identifiable {
-    case system, light, dark, ocean, sand, mint
+    // Shown in this order. (Saved by name, so the order can change freely.)
+    case system, light, dark, glass, graphite, midnight, ocean, forest, gold, sand, mint, rose
     var id: String { rawValue }
     var title: String {
         switch self {
-        case .system: return loc("Automatic")
-        case .light:  return loc("Light")
-        case .dark:   return loc("Dark")
-        case .ocean:  return loc("Ocean")
-        case .sand:   return loc("Sand")
-        case .mint:   return loc("Mint")
+        case .system:   return loc("Automatic")
+        case .light:    return loc("Light")
+        case .dark:     return loc("Dark")
+        case .glass:    return loc("Glass")
+        case .graphite: return loc("Graphite")
+        case .midnight: return loc("Midnight")
+        case .ocean:    return loc("Ocean")
+        case .forest:   return loc("Forest")
+        case .gold:     return loc("Muscat Gold")
+        case .sand:     return loc("Sand")
+        case .mint:     return loc("Mint")
+        case .rose:     return loc("Rose")
         }
     }
 }
@@ -280,7 +289,11 @@ extension KeyboardSettings {
             // v3: Number type joins the default top bar. Only if the user kept the v2 default.
             if s.toolbarItems == [.settings, .clipboard] { s.toolbarItems = ToolbarItem.defaults }
         }
-        // Future steps go here: if s.schemaVersion < 4 { … }
+        if s.schemaVersion < 4 {
+            // v4: a "hide keyboard" button joins the top bar (the user can remove it).
+            if !s.toolbarItems.contains(.hideKeyboard) { s.toolbarItems.append(.hideKeyboard) }
+        }
+        // Future steps go here: if s.schemaVersion < 5 { … }
         s.schemaVersion = KeyboardSettings.currentSchema
         return s
     }

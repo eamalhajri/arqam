@@ -27,6 +27,7 @@ enum KeyAction {
     case openNumberPad
     case openApp                       // the Arqam app's settings
     case insertEmoji(String)           // an emoji from search results (always goes into the text)
+    case dismissKeyboard               // puts the keyboard away
     case pasteText(String)             // from iOS's Paste button: types it and keeps it in the clipboard list
     case startEmojiSearch
     case endEmojiSearch                // back to the emoji panel

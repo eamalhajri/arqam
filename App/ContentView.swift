@@ -4,146 +4,90 @@ import UIKit
 struct ContentView: View {
     @State private var settings = SettingsStore.load()
     @State private var testText = ""
-    @State private var confirmClear = false
+    @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var scheme
+
+    private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section("Turn the keyboard on") {
-                    Text("Settings › General › Keyboard › Keyboards › Add New Keyboard… › Arqam")
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) {
-                            UIApplication.shared.open(url)
-                        }
-                    }
-                    NavigationLink {
-                        FullAccessView()
-                    } label: {
-                        LabeledContent("Full Access", value: FullAccessStatus.lastConfirmed != nil ? loc("On") : loc("Not detected"))
-                    }
-                }
+            ScrollView {
+                VStack(spacing: 16) {
+                    SetupCard()
 
-                Section {
-                    NavigationLink {
-                        LanguagesView(settings: $settings)
-                    } label: {
-                        LabeledContent("Languages",
-                                       value: settings.enabledLanguages.map(\.code).joined(separator: " · "))
-                    }
-                } header: {
-                    Text("Languages")
-                } footer: {
-                    Text("Swipe the space bar left or right to move between them, in this order.")
-                }
-
-                Section {
-                    NavigationLink {
-                        NumberTypesView(settings: $settings)
-                    } label: {
-                        LabeledContent("Number types",
-                                       value: settings.matchLanguage
-                                           ? loc("Match digits to language")
-                                           : settings.numeralOrder.map(\.shortCode).joined(separator: " · "))
-                    }
-                    Toggle("Show number row", isOn: $settings.showNumberRow)
-                } header: {
-                    Text("Number row")
-                } footer: {
-                    Text(settings.matchLanguage
-                         ? "Each language starts with its own digits. Long-press a digit for the other number types."
-                         : "The first number type is always on the row, whatever the language. Long-press a digit for the others.")
-                }
-
-                Section {
-                    NavigationLink {
-                        ToolbarItemsView(settings: $settings)
-                    } label: {
-                        LabeledContent("Top bar icons", value: "\(settings.toolbarItems.count)")
-                    }
-                } header: {
-                    Text("Top bar")
-                } footer: {
-                    Text("Choose which icons the top bar shows at the start of an empty line.")
-                }
-
-                Section {
-                    Toggle("Automatic height", isOn: $settings.autoKeyboardHeight)
-                    Picker("Keyboard height", selection: $settings.keyboardSize) {
-                        ForEach(KeyboardSize.allCases) { Text($0.title).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .disabled(settings.autoKeyboardHeight)
-                    Picker("Theme", selection: $settings.theme) {
-                        ForEach(KeyboardTheme.allCases) { Text($0.title).tag($0) }
-                    }
-                    Picker("Key press effect", selection: $settings.keyPressEffect) {
-                        ForEach(KeyPressEffect.allCases) { Text($0.title).tag($0) }
-                    }
-                    Toggle("Sound on key press", isOn: $settings.keySound)
-                    Toggle("Vibrate on key press", isOn: $settings.keyVibration)
-                } header: {
-                    Text("Look and feel")
-                } footer: {
-                    Text("Automatic height fits the keys to your iPhone's screen; turn it off to choose Smaller, Normal or Larger. Automatic theme follows light or dark mode. Sound and vibration need Full Access; the sound also follows the silent switch.")
-                }
-
-                Section {
-                    Toggle("Word suggestions", isOn: $settings.suggestionsOn)
-                    Toggle("Learn from my typing", isOn: $settings.learnWords)
-                        .disabled(!settings.suggestionsOn)
-                    Button("Clear typing history", role: .destructive) { confirmClear = true }
-                } header: {
-                    Text("Suggestions")
-                } footer: {
-                    Text("The bar at the top shows shortcuts at the start of an empty line, then the three most likely words as you type: from what you type most, then each language's most common words. Arqam learns only on this iPhone, and never in password, email, web address or number fields.")
-                }
-
-                Section {
-                    Toggle("Clipboard", isOn: $settings.clipboardOn)
-                    Picker("Keep copied items", selection: $settings.clipRetention) {
-                        ForEach(ClipRetention.allCases) { Text($0.title).tag($0) }
-                    }
-                    .disabled(!settings.clipboardOn)
-                    NavigationLink("Saved clips") { ClipboardView(retention: settings.clipRetention) }
-                } header: {
-                    Text("Clipboard")
-                } footer: {
-                    Text("Text you copy appears in the keyboard's clipboard. Pin a clip to save it for later; saved clips never expire.")
-                }
-
-                Section {
-                    NavigationLink("Privacy") { PrivacyView() }
-                } footer: {
-                    Text("Arqam collects no data and never connects to the internet.")
-                }
-
-                Section("Preview") {
-                    ForEach(settings.enabledLanguages) { lang in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(lang.code).bold().frame(width: 36, alignment: .leading)
-                                Text(settings.rowSystem(for: lang).sample)
-                                    .font(.title3.monospaced())
+                    // Main areas as cards, like SwiftKey's hub: a glance tells what each one is.
+                    LazyVGrid(columns: columns, spacing: 12) {
+                        NavigationLink { LanguagesView(settings: $settings) } label: {
+                            HubCard(icon: "character.bubble", tint: .indigo, title: loc("Languages"),
+                                    subtitle: loc("Set the languages for your keyboard")) {
+                                LanguageArt(codes: settings.enabledLanguages.map(\.code))
                             }
-                            Text(loc("Long-press: ") + settings.variantSystems(for: lang).dropFirst()
-                                    .map(\.displayName).joined(separator: ", "))
-                                .font(.caption).foregroundStyle(.secondary)
                         }
-                        .environment(\.layoutDirection, .leftToRight)
+                        NavigationLink { ThemesView(settings: $settings) } label: {
+                            HubCard(icon: "paintpalette.fill", tint: .pink, title: loc("Themes"),
+                                    subtitle: loc("Change the look of your keys")) {
+                                KeyboardThumbnail(theme: settings.theme, scheme: scheme)
+                                    .frame(width: 112)
+                            }
+                        }
+                        NavigationLink { NumberTypesView(settings: $settings) } label: {
+                            HubCard(icon: "textformat.123", tint: .orange, title: loc("Numbers"),
+                                    subtitle: loc("Choose the digits on the number row")) {
+                                NumberArt(samples: settings.enabledLanguages.map { settings.rowSystem(for: $0).keyLabel })
+                            }
+                        }
+                        NavigationLink { TypingView(settings: $settings) } label: {
+                            HubCard(icon: "hand.tap.fill", tint: .teal, title: loc("Typing"),
+                                    subtitle: loc("Key size, pop-up, sound and vibration")) {
+                                SymbolArt(name: "keyboard", tint: .teal)
+                            }
+                        }
+                        NavigationLink { ToolbarItemsView(settings: $settings) } label: {
+                            HubCard(icon: "menubar.rectangle", tint: .blue, title: loc("Top bar"),
+                                    subtitle: loc("Shortcuts above the keys")) {
+                                ToolbarArt(icons: settings.toolbarItems.map(\.icon))
+                            }
+                        }
+                        NavigationLink { SuggestionsView(settings: $settings) } label: {
+                            HubCard(icon: "text.bubble.fill", tint: .green, title: loc("Suggestions"),
+                                    subtitle: loc("Word suggestions as you type")) {
+                                WordsArt()
+                            }
+                        }
+                        NavigationLink { ClipboardSettingsView(settings: $settings) } label: {
+                            HubCard(icon: "doc.on.clipboard.fill", tint: .purple, title: loc("Clipboard"),
+                                    subtitle: loc("Paste and keep copied text")) {
+                                SymbolArt(name: "pin.fill", tint: .purple)
+                            }
+                        }
+                        NavigationLink { PrivacyView() } label: {
+                            HubCard(icon: "lock.shield.fill", tint: .gray, title: loc("Privacy"),
+                                    subtitle: loc("No data collected, no internet")) {
+                                SymbolArt(name: "checkmark.shield", tint: .gray)
+                            }
+                        }
+                    }
+                    .buttonStyle(.plain)
+
+                    // Try it
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("Try your keyboard").font(.headline)
+                        TextField("Tap here and switch to Arqam with 🌐", text: $testText, axis: .vertical)
+                            .lineLimit(3...6)
+                            .focused($typing)
+                            .padding(12)
+                            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .fill(Color(.secondarySystemGroupedBackground)))
                     }
                 }
-
-                Section("Try it") {
-                    TextField("Tap here and switch to Arqam with 🌐", text: $testText, axis: .vertical)
-                        .lineLimit(3...6)
-                }
+                .padding(16)
             }
+            // Tapping anywhere outside the text box, or scrolling, puts the keyboard away.
+            .scrollDismissesKeyboard(.interactively)
+            .simultaneousGesture(TapGesture().onEnded { typing = false })
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Arqam")
-            .confirmationDialog("Clear everything Arqam has learned from your typing?",
-                                isPresented: $confirmClear, titleVisibility: .visible) {
-                Button("Clear typing history", role: .destructive) { settings.historyClearedAt = Date() }
-            }
         }
         .onChange(of: settings) { oldValue, newValue in
             var s = newValue
@@ -156,7 +100,208 @@ struct ContentView: View {
             if phase == .active { settings = SettingsStore.load() }
         }
     }
+}
 
+// MARK: - Detail screens
+
+/// Key size, pop-up effect, sound and vibration.
+struct TypingView: View {
+    @Binding var settings: KeyboardSettings
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Automatic height", isOn: $settings.autoKeyboardHeight)
+                Picker("Keyboard height", selection: $settings.keyboardSize) {
+                    ForEach(KeyboardSize.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .disabled(settings.autoKeyboardHeight)
+            } header: {
+                Text("Keyboard height")
+            } footer: {
+                Text("Automatic fits the keys to your iPhone's screen; turn it off to choose Smaller, Normal or Larger.")
+            }
+            Section {
+                Picker("Key press effect", selection: $settings.keyPressEffect) {
+                    ForEach(KeyPressEffect.allCases) { Text($0.title).tag($0) }
+                }
+                Toggle("Sound on key press", isOn: $settings.keySound)
+                Toggle("Vibrate on key press", isOn: $settings.keyVibration)
+            } footer: {
+                Text("Sound and vibration need Full Access; the sound also follows the silent switch.")
+            }
+        }
+        .navigationTitle("Typing")
+    }
+}
+
+/// Word suggestions and the typing history.
+struct SuggestionsView: View {
+    @Binding var settings: KeyboardSettings
+    @State private var confirmClear = false
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Word suggestions", isOn: $settings.suggestionsOn)
+                Toggle("Learn from my typing", isOn: $settings.learnWords)
+                    .disabled(!settings.suggestionsOn)
+                Button("Clear typing history", role: .destructive) { confirmClear = true }
+            } footer: {
+                Text("The bar at the top shows shortcuts at the start of an empty line, then the three most likely words as you type: from what you type most, then each language's most common words. Arqam learns only on this iPhone, and never in password, email, web address or number fields.")
+            }
+        }
+        .navigationTitle("Suggestions")
+        .confirmationDialog("Clear everything Arqam has learned from your typing?",
+                            isPresented: $confirmClear, titleVisibility: .visible) {
+            Button("Clear typing history", role: .destructive) { settings.historyClearedAt = Date() }
+        }
+    }
+}
+
+/// Clipboard on/off, how long copied items stay, and saved clips.
+struct ClipboardSettingsView: View {
+    @Binding var settings: KeyboardSettings
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Clipboard", isOn: $settings.clipboardOn)
+                Picker("Keep copied items", selection: $settings.clipRetention) {
+                    ForEach(ClipRetention.allCases) { Text($0.title).tag($0) }
+                }
+                .disabled(!settings.clipboardOn)
+                NavigationLink("Saved clips") { ClipboardView(retention: settings.clipRetention) }
+            } footer: {
+                Text("After you copy text, the keyboard's top bar shows Paste. What you paste there is kept in the clipboard; pin a clip to save it for later. Saved clips never expire.")
+            }
+        }
+        .navigationTitle("Clipboard")
+    }
+}
+
+// MARK: - Home pieces
+
+/// "Turn the keyboard on" until Full Access has been seen; then a small status line.
+struct SetupCard: View {
+    var body: some View {
+        let ready = FullAccessStatus.lastConfirmed != nil
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: ready ? "checkmark.circle.fill" : "keyboard.badge.ellipsis")
+                    .font(.title2).foregroundStyle(ready ? .green : .orange)
+                Text(ready ? loc("Arqam is on") : loc("Turn the keyboard on")).font(.headline)
+                Spacer()
+                NavigationLink { FullAccessView() } label: {
+                    Text(ready ? loc("Full Access: On") : loc("Full Access")).font(.subheadline)
+                }
+            }
+            if !ready {
+                Text("Settings › General › Keyboard › Keyboards › Add New Keyboard… › Arqam")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                } label: {
+                    Text("Open Settings").frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+    }
+}
+
+/// One card on the home screen: icon, title, one line about it, and a small picture.
+struct HubCard<Art: View>: View {
+    let icon: String
+    let tint: Color
+    let title: String
+    let subtitle: String
+    @ViewBuilder var art: Art
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Image(systemName: icon)
+                    .font(.system(size: 17, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: 36, height: 36)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(tint.gradient))
+                Text(title).font(.headline).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            Text(subtitle).font(.footnote).foregroundStyle(.secondary).lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 4)
+            HStack { Spacer(minLength: 0); art }
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 178, alignment: .topLeading)
+        .background(RoundedRectangle(cornerRadius: 20, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+        .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).stroke(Color.primary.opacity(0.06)))
+        .contentShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+    }
+}
+
+private struct LanguageArt: View {
+    let codes: [String]
+    var body: some View {
+        HStack(spacing: -8) {
+            ForEach(Array(codes.prefix(3).enumerated()), id: \.offset) { i, code in
+                Text(code).font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: 44, height: 34)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill([Color.indigo, .blue, .teal][i % 3].gradient))
+                    .rotationEffect(.degrees(Double(i * 6 - 4)))
+            }
+        }
+    }
+}
+
+private struct NumberArt: View {
+    let samples: [String]
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            ForEach(Array(Array(Set(samples)).sorted().prefix(2).enumerated()), id: \.offset) { _, s in
+                Text(s).font(.system(size: 22, weight: .bold, design: .rounded))
+                    .foregroundStyle(LinearGradient(colors: [.orange, .pink], startPoint: .leading, endPoint: .trailing))
+            }
+        }
+        .environment(\.layoutDirection, .leftToRight)
+    }
+}
+
+private struct ToolbarArt: View {
+    let icons: [String]
+    var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(icons.prefix(4).enumerated()), id: \.offset) { _, icon in
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+                    .frame(width: 26, height: 22)
+                    .background(Capsule().fill(Color.blue.opacity(0.15)))
+                    .foregroundStyle(.blue)
+            }
+        }
+    }
+}
+
+private struct WordsArt: View {
+    var body: some View {
+        HStack(spacing: 4) {
+            ForEach(["the", "this", "that"], id: \.self) { w in
+                Text(w).font(.system(size: 12, weight: .medium))
+                    .padding(.horizontal, 7).padding(.vertical, 4)
+                    .background(Capsule().fill(Color.green.opacity(w == "this" ? 0.3 : 0.12)))
+            }
+        }
+    }
+}
+
+private struct SymbolArt: View {
+    let name: String
+    let tint: Color
+    var body: some View {
+        Image(systemName: name).font(.system(size: 34, weight: .medium))
+            .foregroundStyle(tint.gradient)
+            .frame(height: 40)
+    }
 }
 
 /// Turn languages on/off and drag them into swipe order.
@@ -287,6 +432,9 @@ struct NumberTypesView: View {
 
     var body: some View {
         List {
+            Section {
+                Toggle("Show number row", isOn: $settings.showNumberRow)
+            }
             // Default digits: one type for every language, or each language its own.
             Section {
                 Toggle("Match digits to language", isOn: $settings.matchLanguage)

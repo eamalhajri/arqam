@@ -146,6 +146,35 @@
         }
       }
     },
+    "After you copy text, the keyboard's top bar shows Paste. What you paste there is kept in the clipboard; pin a clip to save it for later. Saved clips never expire.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "بعد نسخ نص يظهر زر «لصق» في الشريط العلوي. ما تلصقه هناك يُحفظ في الحافظة؛ ثبّت المقطع لحفظه لاحقًا. المقاطع المحفوظة لا تنتهي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tras copiar, la barra superior muestra Pegar. Lo que pegas ahí se guarda en el portapapeles; fija un elemento para conservarlo. Los guardados no caducan."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Après une copie, la barre du haut affiche Coller. Ce que vous y collez est gardé ; épinglez un élément pour le conserver. Les éléments enregistrés n’expirent pas."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach dem Kopieren zeigt die obere Leiste Einsetzen. Was du dort einsetzt, bleibt erhalten; hefte es an, um es zu sichern. Gesicherte Einträge laufen nicht ab."
+          }
+        }
+      }
+    },
     "All settings in the Arqam app": {
       "extractionState": "manual",
       "localizations": {
@@ -320,6 +349,35 @@
         }
       }
     },
+    "Arqam is on": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أرقام مفعّلة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arqam está activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arqam est activé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arqam ist an"
+          }
+        }
+      }
+    },
     "Automatic": {
       "extractionState": "manual",
       "localizations": {
@@ -345,6 +403,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatisch"
+          }
+        }
+      }
+    },
+    "Automatic fits the keys to your iPhone's screen; turn it off to choose Smaller, Normal or Larger.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التلقائي يضبط المفاتيح حسب شاشة الآيفون؛ أوقفه لتختار أصغر أو عادي أو أكبر."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático ajusta las teclas a la pantalla; desactívalo para elegir Más pequeño, Normal o Más grande."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique adapte les touches à l’écran ; désactivez-le pour choisir Plus petit, Normal ou Plus grand."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatisch passt die Tasten an den Bildschirm an; schalte es aus für Kleiner, Normal oder Größer."
           }
         }
       }
@@ -490,6 +577,64 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bengalisch"
+          }
+        }
+      }
+    },
+    "Change the look of your keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غيّر شكل المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia el aspecto de las teclas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changez l’apparence des touches"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussehen der Tasten ändern"
+          }
+        }
+      }
+    },
+    "Choose the digits on the number row": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر أرقام صف الأرقام"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige los dígitos de la fila de números"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez les chiffres de la rangée"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ziffern der Zahlenreihe wählen"
           }
         }
       }
@@ -1277,6 +1422,35 @@
         }
       }
     },
+    "Forest": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الغابة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bosque"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forêt"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wald"
+          }
+        }
+      }
+    },
     "Full Access": {
       "extractionState": "manual",
       "localizations": {
@@ -1364,6 +1538,93 @@
         }
       }
     },
+    "Full Access: On": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الوصول الكامل: مفعّل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acceso completo: activado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accès complet : activé"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voller Zugriff: an"
+          }
+        }
+      }
+    },
+    "Glass": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "زجاجي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cristal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verre"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Glas"
+          }
+        }
+      }
+    },
+    "Graphite": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرافيت"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grafito"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphite"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphit"
+          }
+        }
+      }
+    },
     "Greek alphabetic": {
       "extractionState": "manual",
       "localizations": {
@@ -1447,6 +1708,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gurmukhi (Panjabi)"
+          }
+        }
+      }
+    },
+    "Hide keyboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إخفاء لوحة المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Masquer le clavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastatur ausblenden"
           }
         }
       }
@@ -1650,6 +1940,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tasteneffekt"
+          }
+        }
+      }
+    },
+    "Key size, pop-up, sound and vibration": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حجم المفاتيح والتكبير والصوت والاهتزاز"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamaño, ventana, sonido y vibración"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille, bulle, son et vibration"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Größe, Pop-up, Ton und Vibration"
           }
         }
       }
@@ -2089,6 +2408,35 @@
         }
       }
     },
+    "Midnight": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "منتصف الليل"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Medianoche"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minuit"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mitternacht"
+          }
+        }
+      }
+    },
     "Mint": {
       "extractionState": "manual",
       "localizations": {
@@ -2234,6 +2582,35 @@
         }
       }
     },
+    "Muscat Gold": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ذهبي مسقط"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oro de Mascate"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or de Mascate"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maskat-Gold"
+          }
+        }
+      }
+    },
     "No ads, no tracking, no accounts": {
       "extractionState": "manual",
       "localizations": {
@@ -2259,6 +2636,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Keine Werbung, kein Tracking, keine Konten"
+          }
+        }
+      }
+    },
+    "No data collected, no internet": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا جمع للبيانات ولا اتصال بالإنترنت"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin recopilar datos, sin internet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune donnée collectée, pas d’internet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keine Daten, kein Internet"
           }
         }
       }
@@ -2872,6 +3278,35 @@
         }
       }
     },
+    "Paste and keep copied text": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصق واحتفظ بالنصوص المنسوخة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pega y guarda lo copiado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collez et gardez le texte copié"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einsetzen und Kopiertes behalten"
+          }
+        }
+      }
+    },
     "People & Body": {
       "extractionState": "manual",
       "localizations": {
@@ -3133,6 +3568,35 @@
         }
       }
     },
+    "Rose": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "وردي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rose"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rosé"
+          }
+        }
+      }
+    },
     "Same as number row": {
       "extractionState": "manual",
       "localizations": {
@@ -3336,6 +3800,35 @@
         }
       }
     },
+    "Selected": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "محدد"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seleccionado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sélectionné"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ausgewählt"
+          }
+        }
+      }
+    },
     "Selected text": {
       "extractionState": "manual",
       "localizations": {
@@ -3361,6 +3854,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Markierter Text"
+          }
+        }
+      }
+    },
+    "Set the languages for your keyboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر لغات لوحة المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige los idiomas del teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez les langues du clavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprachen der Tastatur festlegen"
           }
         }
       }
@@ -3477,6 +3999,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Einstellungen und gesicherte Einträge zwischen dieser App und der Tastatur teilen"
+          }
+        }
+      }
+    },
+    "Shortcuts above the keys": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختصارات فوق المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atajos sobre las teclas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raccourcis au-dessus des touches"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kurzbefehle über den Tasten"
           }
         }
       }
@@ -3680,6 +4231,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Smileys & Emotionen"
+          }
+        }
+      }
+    },
+    "Sound and vibration need Full Access; the sound also follows the silent switch.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصوت والاهتزاز يحتاجان إلى «السماح بالوصول الكامل»، والصوت يتبع زر الصامت."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El sonido y la vibración necesitan Acceso completo; el sonido respeta el modo silencio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le son et la vibration nécessitent l’accès complet ; le son respecte le mode silencieux."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ton und Vibration brauchen vollen Zugriff; der Ton folgt dem Stummschalter."
           }
         }
       }
@@ -4090,6 +4670,35 @@
         }
       }
     },
+    "Themes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المظاهر"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thèmes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Designs"
+          }
+        }
+      }
+    },
     "Tip: swipe the space bar left or right to change language. Turn on more languages and set their order in the Arqam app.": {
       "extractionState": "manual",
       "localizations": {
@@ -4293,6 +4902,35 @@
         }
       }
     },
+    "Try your keyboard": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "جرّب لوحة المفاتيح"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prueba tu teclado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayez votre clavier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tastatur ausprobieren"
+          }
+        }
+      }
+    },
     "Turn it on or off": {
       "extractionState": "manual",
       "localizations": {
@@ -4434,6 +5072,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag zum Sichern eingeben (Adresse, Telefon …)"
+          }
+        }
+      }
+    },
+    "Typing": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكتابة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escritura"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisie"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippen"
           }
         }
       }
@@ -4724,6 +5391,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wortvorschläge"
+          }
+        }
+      }
+    },
+    "Word suggestions as you type": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اقتراح الكلمات أثناء الكتابة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sugerencias mientras escribes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions pendant la saisie"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wortvorschläge beim Tippen"
           }
         }
       }

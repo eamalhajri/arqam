@@ -201,6 +201,10 @@ final class KeyboardViewController: UIInputViewController {
             textDocumentProxy.insertText(e)
             state.noteEmoji(e)
 
+        case .dismissKeyboard:
+            engine.cancelAll()
+            dismissKeyboard()
+
         case .pasteText(let text):
             textDocumentProxy.insertText(text)
             state.clipWaiting = false

@@ -140,8 +140,10 @@ enum KeyboardLayout {
 
             if isLast {
                 let spare = W - 2 * e - lettersW - s * CGFloat(hasLeftKey ? 2 : 1)
-                let sideW = hasLeftKey ? spare / 2 : spare
-                x = e
+                // With shift (or 1/2) on the left, both side keys share the spare width. Without one
+                // (Arabic…), delete is as wide as Return and the letters + delete sit centred.
+                let sideW = hasLeftKey ? spare / 2 : min(spare, base * 1.6)
+                x = hasLeftKey ? e : e + (spare - sideW) / 2
                 if hasShift {
                     keys.append(KeySpec(id: "shift", kind: .shift,
                                         systemImage: state.shift == .locked ? "capslock.fill"
@@ -162,7 +164,8 @@ enum KeyboardLayout {
                     x += unit + s
                 }
                 keys.append(KeySpec(id: "del", kind: .backspace, systemImage: "delete.left",
-                                    frame: CGRect(x: x, y: y, width: W - e - x, height: h), style: .special))
+                                    frame: CGRect(x: x, y: y, width: hasLeftKey ? W - e - x : sideW, height: h),
+                                    style: .special))
             } else {
                 x = (W - lettersW) / 2           // shorter rows are centred
                 for (i, ch) in row.enumerated() {

@@ -34,6 +34,28 @@ struct Palette: Equatable {
         case .mint:
             return Palette(background: rgb(0xD5EDE3), key: .white, special: rgb(0xA6D3C1),
                            accent: rgb(0x0F9D74), scheme: .light)
+        case .glass:
+            // See-through keys over iOS's own blurred keyboard background; follows light/dark.
+            return system == .dark
+                ? Palette(background: nil, key: Color.white.opacity(0.2), special: Color.white.opacity(0.09),
+                          accent: .accentColor, scheme: nil)
+                : Palette(background: nil, key: Color.white.opacity(0.7), special: Color.black.opacity(0.08),
+                          accent: .accentColor, scheme: nil)
+        case .graphite:
+            return Palette(background: rgb(0x1C1C1E), key: rgb(0x3A3A3C), special: rgb(0x2C2C2E),
+                           accent: rgb(0xFF9F0A), scheme: .dark)
+        case .midnight:
+            return Palette(background: rgb(0x0B1020), key: rgb(0x1E2747), special: rgb(0x141B35),
+                           accent: rgb(0x7C8CFF), scheme: .dark)
+        case .forest:
+            return Palette(background: rgb(0x0F1F17), key: rgb(0x21402F), special: rgb(0x183324),
+                           accent: rgb(0x34C77B), scheme: .dark)
+        case .gold:
+            return Palette(background: rgb(0x17130F), key: rgb(0x2E2720), special: rgb(0x231D17),
+                           accent: rgb(0xD4A24C), scheme: .dark)
+        case .rose:
+            return Palette(background: rgb(0xF6E3E7), key: .white, special: rgb(0xE6BFC9),
+                           accent: rgb(0xD6336C), scheme: .light)
         }
     }
 }
