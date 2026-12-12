@@ -220,6 +220,13 @@ struct TouchSurface: UIViewRepresentable {
     final class TouchView: UIView {
         weak var engine: TouchEngine?
 
+        /// Touches above the keys (top bar, emoji search) belong to the buttons drawn there.
+        /// Without this, this layer sometimes took those taps, so ⚙️ etc. needed several taps.
+        override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+            guard let engine, let top = engine.keys.map(\.frame.minY).min() else { return false }
+            return point.y >= top - engine.metrics.spacing / 2 && super.point(inside: point, with: event)
+        }
+
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
             for t in touches { engine?.began(ObjectIdentifier(t), at: t.location(in: self)) }
         }

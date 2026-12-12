@@ -50,24 +50,27 @@ struct SuggestionBar: View {
                 // balanced by an empty space at the start so the icons stay centred.
                 Spacer(minLength: 0)
                 if showsWords { Color.clear.frame(width: 44) }
+                HStack(spacing: 14) {
                 ForEach(state.settings.toolbarItems.filter { $0 != .clipboard || state.settings.clipboardOn }) { item in
                     if item == .numberType {
                         // Shows the digits in use (١٢٣, 123, ۱۲۳…); opens the number types.
                         Button { open(item) } label: {
                             Text(state.rowSystem.keyLabel)
-                                .font(.system(size: 15, weight: .semibold))
+                                .font(.system(size: 14, weight: .semibold))
                                 .lineLimit(1).minimumScaleFactor(0.6)
                                 .environment(\.layoutDirection, .leftToRight)
-                                .frame(width: 52)
-                                .frame(maxHeight: .infinity)
-                                .contentShape(Rectangle())
+                                .modifier(ToolChip())
                         }
-                        .buttonStyle(.plain)
+                        .buttonStyle(ToolPressStyle())
                         .accessibilityLabel(item.title)
                     } else {
-                        toolButton(item.icon) { open(item) }
-                            .accessibilityLabel(item.title)
+                        Button { open(item) } label: {
+                            Image(systemName: item.icon).font(.system(size: 17)).modifier(ToolChip())
+                        }
+                        .buttonStyle(ToolPressStyle())
+                        .accessibilityLabel(item.title)
                     }
+                }
                 }
                 Spacer(minLength: 0)
                 // Opened from the apps button while typing: same button brings the words back.
@@ -203,6 +206,25 @@ struct ClipboardPanel: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.footnote).foregroundColor(.secondary).padding(.vertical, 6).padding(.horizontal, 4)
+    }
+}
+
+/// A top-bar icon: a soft round chip with a gap around it; the whole bar height is tappable.
+struct ToolChip: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .frame(width: 40, height: 34)
+            .background(Capsule().fill(Color.primary.opacity(0.08)))
+            .frame(width: 46)
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+    }
+}
+
+/// Dims a top-bar icon while it's pressed, so a tap is visibly registered.
+struct ToolPressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.45 : 1)
     }
 }
 
