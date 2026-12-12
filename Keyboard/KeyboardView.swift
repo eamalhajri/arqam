@@ -139,7 +139,8 @@ struct KeyFace: View, Equatable {
             .padding(.horizontal, 2)
             .offset(x: swipeOffset)
         }
-        .foregroundColor(.primary)
+        // Return wears the theme's accent colour with a white symbol (as in the theme previews).
+        .foregroundColor(key.kind == .returnKey ? .white : .primary)
         .frame(width: max(key.frame.width, 1), height: key.frame.height)
         .clipShape(Rectangle().inset(by: key.kind == .space ? 0 : -20))   // only the space bar clips (swipe)
     }
@@ -152,6 +153,7 @@ struct KeyFace: View, Equatable {
         let light = palette.key
         let grey = palette.special
         if key.on { return light }
+        if key.kind == .returnKey { return pressed ? palette.accent.opacity(0.7) : palette.accent }
         switch key.style {
         case .normal:  return pressed ? grey : light
         case .special: return pressed ? light : grey
