@@ -61,6 +61,21 @@ private struct KeysLayer: View {
                     .equatable()                                 // only the key that changed redraws
                     .offset(x: key.frame.minX, y: key.frame.minY)
             }
+            TouchSurface(engine: engine, keys: keys, width: width, metrics: m)
+            if let bar = layout.bar {
+                // Above the touch surface so its buttons get their own taps.
+                Group {
+                    if state.isSearchingEmoji {
+                        EmojiSearchHeader(state: state, m: m, perform: perform)
+                    } else {
+                        SuggestionBar(state: state, m: m, perform: perform)
+                    }
+                }
+                .frame(width: bar.width, height: bar.height)
+                .offset(x: bar.minX, y: bar.minY)
+            }
+            // Pop-ups go on top of everything (also over the top bar, which the number row's
+            // pop-up covers), so nothing shows through them.
             if effect == .popUp, state.popup == nil {
                 // The pressed letter pops up above the finger.
                 ForEach(keys.filter { state.pressedKeys.contains($0.id) && $0.showsCallout }) { key in
@@ -74,19 +89,6 @@ private struct KeysLayer: View {
             if let popup = state.popup {
                 PopupStrip(popup: popup, m: m)
                     .offset(x: popup.geometry.origin.x, y: popup.geometry.origin.y)
-            }
-            TouchSurface(engine: engine, keys: keys, width: width, metrics: m)
-            if let bar = layout.bar {
-                // Above the touch surface so its buttons get their own taps.
-                Group {
-                    if state.isSearchingEmoji {
-                        EmojiSearchHeader(state: state, m: m, perform: perform)
-                    } else {
-                        SuggestionBar(state: state, m: m, perform: perform)
-                    }
-                }
-                .frame(width: bar.width, height: bar.height)
-                .offset(x: bar.minX, y: bar.minY)
             }
         }
         .frame(width: width, alignment: .topLeading)
@@ -168,27 +170,34 @@ struct PopupStrip: View {
         ZStack(alignment: .topLeading) {
             ForEach(Array(popup.options.enumerated()), id: \.offset) { i, opt in
                 let f = g.cellFrame(i)
+                let selected = i == popup.selected
                 VStack(spacing: 1) {
                     if let image = opt.systemImage {
                         Image(systemName: image).font(.system(size: m.fontSize * 0.8))
                     } else {
-                        Text(opt.label).font(.system(size: m.fontSize)).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(opt.label).font(.system(size: m.fontSize * 1.05, weight: .medium))
+                            .lineLimit(1).minimumScaleFactor(0.5)
                     }
                     if let caption = opt.caption ?? (opt.systemImage != nil ? opt.label : nil) {
                         Text(caption).font(.system(size: 9, weight: .medium)).opacity(0.75).lineLimit(1)
                     }
                 }
-                .frame(width: g.cell.width, height: g.cell.height)
-                .background(RoundedRectangle(cornerRadius: 6).fill(i == popup.selected ? palette.accent : .clear))
-                .foregroundColor(i == popup.selected ? .white : .primary)
-                .offset(x: f.minX, y: f.minY)
+                // Each choice is its own key-like tile with a gap around it; the one under the
+                // finger is filled with the accent colour.
+                .frame(width: g.cell.width - 4, height: g.cell.height - 4)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(selected ? palette.accent : Color.primary.opacity(0.08)))
+                .foregroundColor(selected ? .white : .primary)
+                .offset(x: f.minX + 2, y: f.minY + 2)
             }
         }
         .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
         .environment(\.layoutDirection, .leftToRight)
-        .background(RoundedRectangle(cornerRadius: 9)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
             .fill(palette.key)
-            .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                .stroke(Color.primary.opacity(0.12), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.4), radius: 6, x: 0, y: 3))
         .allowsHitTesting(false)
     }
 }

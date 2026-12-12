@@ -358,8 +358,10 @@ enum KeyboardLayout {
     static func popupGeometry(for key: KeySpec, count: Int, width W: CGFloat, m: KeyboardMetrics) -> PopupGeometry {
         let base = (W - 2 * m.edge - 9 * m.spacing) / 10
         var cellH = m.keyHeight + 8
-        // Two rows for long lists (e.g. punctuation), when there's room above the key.
-        let rows = (count > 5 && key.frame.minY - 2 * cellH - 10 >= 0) ? 2 : 1
+        // Long lists (e.g. punctuation) use up to 3 rows of at most 4–5, when there's room above
+        // the key; short ones stay a single row.
+        var rows = count > 5 ? (count > 10 ? 3 : 2) : 1
+        while rows > 1 && key.frame.minY - CGFloat(rows) * cellH - 10 < 0 { rows -= 1 }
         let columns = Int((Double(count) / Double(rows)).rounded(.up))
         let cellW = min(max(base * 1.1, 42), (W - 2 * m.edge - 6) / CGFloat(columns))
         let total = cellW * CGFloat(columns) + 6
