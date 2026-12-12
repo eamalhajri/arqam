@@ -15,6 +15,8 @@ struct ClipItem: Codable, Identifiable, Equatable {
 enum ClipboardStore {
     private static let key = "clipboard.v1"
     private static let maxRecent = 30
+    /// Longest text kept as a clip (characters).
+    static let maxClipLength = 5000
 
     private struct File: Codable { var items: [ClipItem]; var updatedAt: Date }
     private static var group: UserDefaults? { UserDefaults(suiteName: SettingsStore.appGroupID) }

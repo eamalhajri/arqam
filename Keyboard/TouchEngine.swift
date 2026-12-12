@@ -155,9 +155,8 @@ final class TouchEngine {
         let g = KeyboardLayout.popupGeometry(for: key, count: key.alternates.count, width: width, m: metrics)
         popupOwner = owner
         state.pressedKeys.remove(key.id)
-        let options = g.reversed ? Array(key.alternates.reversed()) : key.alternates
-        state.popup = KeyPopup(keyID: key.id, options: options,
-                               selected: g.reversed ? options.count - 1 : 0, geometry: g)
+        // The first option (what a plain release types) starts selected, right above the key.
+        state.popup = KeyPopup(keyID: key.id, options: key.alternates, selected: 0, geometry: g)
     }
 
     private func run(_ command: PopupCommand) {

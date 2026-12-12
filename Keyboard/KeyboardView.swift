@@ -165,8 +165,9 @@ struct PopupStrip: View {
 
     var body: some View {
         let g = popup.geometry
-        HStack(spacing: 0) {
+        ZStack(alignment: .topLeading) {
             ForEach(Array(popup.options.enumerated()), id: \.offset) { i, opt in
+                let f = g.cellFrame(i)
                 VStack(spacing: 1) {
                     if let image = opt.systemImage {
                         Image(systemName: image).font(.system(size: m.fontSize * 0.8))
@@ -180,10 +181,11 @@ struct PopupStrip: View {
                 .frame(width: g.cell.width, height: g.cell.height)
                 .background(RoundedRectangle(cornerRadius: 6).fill(i == popup.selected ? palette.accent : .clear))
                 .foregroundColor(i == popup.selected ? .white : .primary)
+                .offset(x: f.minX, y: f.minY)
             }
         }
+        .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
         .environment(\.layoutDirection, .leftToRight)
-        .padding(3)
         .background(RoundedRectangle(cornerRadius: 9)
             .fill(palette.key)
             .shadow(color: .black.opacity(0.35), radius: 4, x: 0, y: 2))

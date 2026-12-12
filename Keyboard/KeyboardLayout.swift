@@ -330,21 +330,46 @@ enum KeyboardLayout {
 
     // MARK: Popup geometry (shared by drawing and touch tracking)
 
-    struct PopupGeometry { let origin: CGPoint; let cell: CGSize; let columns: Int; let reversed: Bool }
+    /// Where a long-press popup sits. Options fill the bottom row first (closest to the finger),
+    /// starting right above the pressed key; long lists use two rows. `reversed` means the rows
+    /// grow leftwards from the key (keys on the right side), so the first option still sits above it.
+    struct PopupGeometry {
+        let origin: CGPoint
+        let cell: CGSize
+        let columns: Int
+        let rows: Int
+        let count: Int
+        let reversed: Bool
+
+        /// Frame of option `i`, relative to the popup's own top-left corner (padding 3).
+        func cellFrame(_ i: Int) -> CGRect {
+            let row = i / columns, col = i % columns
+            let visualCol = reversed ? columns - 1 - col : col
+            return CGRect(x: 3 + CGFloat(visualCol) * cell.width,
+                          y: 3 + CGFloat(rows - 1 - row) * cell.height,
+                          width: cell.width, height: cell.height)
+        }
+
+        var size: CGSize {
+            CGSize(width: CGFloat(columns) * cell.width + 6, height: CGFloat(rows) * cell.height + 6)
+        }
+    }
 
     static func popupGeometry(for key: KeySpec, count: Int, width W: CGFloat, m: KeyboardMetrics) -> PopupGeometry {
         let base = (W - 2 * m.edge - 9 * m.spacing) / 10
         var cellH = m.keyHeight + 8
-        let cellW = min(max(base * 1.05, 40), (W - 2 * m.edge - 6) / CGFloat(count))
-        let total = cellW * CGFloat(count) + 6
-        // First option (what a tap types) sits over the pressed key. Near the right edge the
-        // strip grows leftwards instead (options reversed), so that option stays under the finger.
+        // Two rows for long lists (e.g. punctuation), when there's room above the key.
+        let rows = (count > 5 && key.frame.minY - 2 * cellH - 10 >= 0) ? 2 : 1
+        let columns = Int((Double(count) / Double(rows)).rounded(.up))
+        let cellW = min(max(base * 1.1, 42), (W - 2 * m.edge - 6) / CGFloat(columns))
+        let total = cellW * CGFloat(columns) + 6
+        // The first option sits right above the pressed key. Keys on the right grow leftwards.
         let preferredX = key.frame.midX - cellW / 2 - 3
-        var reversed = preferredX + total > W - m.edge && key.frame.midX > W / 2
+        var reversed = key.frame.midX > W / 2 && (rows > 1 || preferredX + total > W - m.edge)
         var x = reversed ? max(m.edge, key.frame.midX + cellW / 2 + 3 - total)
                          : min(max(m.edge, preferredX), W - total - m.edge)
         // Always try to open ABOVE the finger, never under it.
-        var y = key.frame.minY - cellH - 6 - 4
+        var y = key.frame.minY - CGFloat(rows) * cellH - 6 - 4
         if y < 0 {
             // Top row (the number row): use shorter cells that fit in the space above the key,
             // drawn over the suggestion bar while the finger is down.
@@ -362,7 +387,7 @@ enum KeyboardLayout {
             }
         }
         return PopupGeometry(origin: CGPoint(x: x, y: y), cell: CGSize(width: cellW, height: cellH),
-                             columns: count, reversed: reversed)
+                             columns: columns, rows: rows, count: count, reversed: reversed)
     }
 
     /// The bubble that shows a pressed letter above the finger (key press effect "Pop-up").
@@ -375,8 +400,13 @@ enum KeyboardLayout {
         return CGRect(x: x, y: key.frame.minY - 3 - h, width: w, height: h)
     }
 
+    /// The option under the finger: column from x, row from y (dragging up reaches the top row).
     static func popupIndex(at point: CGPoint, geometry g: PopupGeometry) -> Int {
-        let raw = Int(((point.x - g.origin.x - 3) / g.cell.width).rounded(.down))
-        return min(max(raw, 0), g.columns - 1)
+        let rawCol = Int(((point.x - g.origin.x - 3) / g.cell.width).rounded(.down))
+        let visualCol = min(max(rawCol, 0), g.columns - 1)
+        let col = g.reversed ? g.columns - 1 - visualCol : visualCol
+        let rowFromTop = Int(((point.y - g.origin.y - 3) / g.cell.height).rounded(.down))
+        let row = g.rows - 1 - min(max(rowFromTop, 0), g.rows - 1)
+        return min(row * g.columns + col, g.count - 1)
     }
 }

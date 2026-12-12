@@ -9,9 +9,10 @@ final class KeyboardViewController: UIInputViewController {
     private lazy var engine = TouchEngine(state: state) { [weak self] action in self?.handle(action) }
     private var host: UIHostingController<KeyboardView>?
     private var heightConstraint: NSLayoutConstraint?
-    private let predictor = WordPredictor()
-    /// All predictor work runs here, off the main thread, so typing never waits for it.
-    private let predictorQueue = DispatchQueue(label: "arqam.predictor", qos: .userInitiated)
+    /// One shared predictor and queue for the whole keyboard process (see WordPredictor).
+    private let predictor = WordPredictor.shared
+    private let predictorQueue = WordPredictor.queue
+    private var hostObserver: NSObjectProtocol?
     private var suggestionRequest = 0
     private var lastKeyboardType: UIKeyboardType?
     private let pasteboardCountKey = "lastPasteboardChangeCount"
@@ -39,13 +40,17 @@ final class KeyboardViewController: UIInputViewController {
 
         state.onSettingsChange = { [weak self] in self?.updateHeight() }
         state.onKeyDown = { [weak self] kind in self?.keyFeedback(kind) }
-        NotificationCenter.default.addObserver(forName: .NSExtensionHostWillResignActive, object: nil,
-                                               queue: .main) { [weak self] _ in self?.hostLeaving = true }
+        hostObserver = NotificationCenter.default.addObserver(forName: .NSExtensionHostWillResignActive, object: nil,
+                                                              queue: .main) { [weak self] _ in self?.hostLeaving = true }
 
         let height = view.heightAnchor.constraint(equalToConstant: 260)
         height.priority = UILayoutPriority(999)
         height.isActive = true
         heightConstraint = height
+    }
+
+    deinit {
+        if let hostObserver { NotificationCenter.default.removeObserver(hostObserver) }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -401,6 +406,9 @@ final class KeyboardViewController: UIInputViewController {
         guard pb.changeCount != defaults.integer(forKey: pasteboardCountKey) else { return }
         defaults.set(pb.changeCount, forKey: pasteboardCountKey)
         guard pb.hasStrings, let text = pb.string, !text.isEmpty else { return }
+        // Very long copies (whole documents) stay in iOS's own clipboard but aren't kept in
+        // Arqam's list, so the list stays small in the keyboard's limited memory.
+        guard text.count <= ClipboardStore.maxClipLength else { return }
         state.addClip(text)
     }
 

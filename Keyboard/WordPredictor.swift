@@ -7,8 +7,18 @@ import UIKit
 /// * Falls back to iOS's own dictionary (UITextChecker) when history has too few matches.
 /// * Stored only on this device, in the keyboard's own container. "Clear typing history"
 ///   in the app sets a date in the shared settings; anything learned before it is wiped.
-/// Not thread-safe by itself: the keyboard calls it only from one serial background queue.
+/// Not thread-safe by itself: use it only on `WordPredictor.queue`.
+///
+/// Built to stay light however much you type: one shared copy per keyboard process (iOS opens
+/// the keyboard many times), loaded in the background on first use (never while the keyboard
+/// is starting), and capped in size (words per language, and the few most likely next words
+/// for each word), so the saved file and memory stay small.
 final class WordPredictor {
+    /// The one predictor for the whole keyboard process.
+    static let shared = WordPredictor()
+    /// All predictor work runs here, off the main thread, so typing never waits for it.
+    static let queue = DispatchQueue(label: "arqam.predictor", qos: .userInitiated)
+
     private struct Store: Codable {
         var words: [String: [String: Int]] = [:]              // language → word → count
         var next: [String: [String: [String: Int]]] = [:]     // language → previous → next → count
@@ -16,9 +26,25 @@ final class WordPredictor {
     }
 
     private var store = Store()
+    private var loaded = false
+
+    /// Reads the saved history the first time it's needed (on `queue`, never at keyboard start).
+    private func ensureLoaded() {
+        guard !loaded else { return }
+        loaded = true
+        if let url, let data = try? Data(contentsOf: url),
+           let saved = try? JSONDecoder().decode(Store.self, from: data) {
+            let trimmed = Self.capped(saved)          // also shrinks files saved by older builds
+            store = trimmed.store
+            if trimmed.changed { dirty = true }
+        }
+    }
     private var dirty = false
     private let checker = UITextChecker()
-    private let maxWordsPerLanguage = 8000
+    private let maxWordsPerLanguage = 6000
+    /// Most likely next words kept for each word, and how many words keep such a list.
+    private static let maxFollowers = 6
+    private static let maxPreviousPerLanguage = 3000
     private lazy var checkerLanguages = Set(UITextChecker.availableLanguages)
 
     private let url: URL? = {
@@ -70,28 +96,55 @@ final class WordPredictor {
     /// Frees memory (called on a memory warning).
     func purgeCaches() { commonCache.removeAll() }
 
-    init() {
-        if let url, let data = try? Data(contentsOf: url),
-           let saved = try? JSONDecoder().decode(Store.self, from: data) {
-            store = saved
+    private init() {}
+
+    /// Trims the next-word lists to their limits. `changed` is true if anything was dropped.
+    private static func capped(_ input: Store) -> (store: Store, changed: Bool) {
+        var s = input
+        var changed = false
+        for (lang, table) in s.next {
+            var table = table
+            if table.count > maxPreviousPerLanguage {
+                // Keep the lists of the words typed most.
+                let counts = s.words[lang] ?? [:]
+                let keep = table.keys.sorted { (counts[$0] ?? 0) > (counts[$1] ?? 0) }.prefix(maxPreviousPerLanguage)
+                table = Dictionary(uniqueKeysWithValues: keep.map { ($0, table[$0] ?? [:]) })
+                changed = true
+            }
+            for (prev, followers) in table where followers.count > maxFollowers {
+                let top = followers.sorted { $0.value > $1.value }.prefix(maxFollowers)
+                table[prev] = Dictionary(uniqueKeysWithValues: top.map { ($0.key, $0.value) })
+                changed = true
+            }
+            s.next[lang] = table
         }
+        return (s, changed)
     }
 
     // MARK: Learning
 
     func learn(_ word: String, after previous: String?, language: KeyboardLanguage) {
+        ensureLoaded()
         let w = normalize(word)
         guard w.count >= 2, w.count <= 40, !w.allSatisfy(\.isNumber) else { return }
         let lang = language.rawValue
         store.words[lang, default: [:]][w, default: 0] += 1
         if let p = previous.map(normalize), p.count >= 1 {
             store.next[lang, default: [:]][p, default: [:]][w, default: 0] += 1
+            if let followers = store.next[lang]?[p], followers.count > Self.maxFollowers * 2 {
+                let top = followers.sorted { $0.value > $1.value }.prefix(Self.maxFollowers)
+                store.next[lang]?[p] = Dictionary(uniqueKeysWithValues: top.map { ($0.key, $0.value) })
+            }
+            if (store.next[lang]?.count ?? 0) > Self.maxPreviousPerLanguage * 5 / 4 {
+                store = Self.capped(store).store
+            }
         }
         if (store.words[lang]?.count ?? 0) > maxWordsPerLanguage { prune(lang) }
         dirty = true
     }
 
     func clear() {
+        loaded = true
         store = Store()
         dirty = true
         save()
@@ -99,11 +152,12 @@ final class WordPredictor {
 
     /// Wipes history learned before the app's "Clear typing history" date.
     func applyClear(since date: Date) {
+        ensureLoaded()
         if date > store.createdAt { clear() }
     }
 
     func save() {
-        guard dirty, let url, let data = try? JSONEncoder().encode(store) else { return }
+        guard dirty, loaded, let url, let data = try? JSONEncoder().encode(store) else { return }
         try? data.write(to: url, options: .atomic)
         dirty = false
     }
@@ -114,6 +168,7 @@ final class WordPredictor {
     /// Order: your own history (with a boost for words that usually follow the previous one),
     /// then the language's most common words, then iOS's dictionary.
     func suggestions(prefix: String, previous: String?, language: KeyboardLanguage, limit: Int = 3) -> [String] {
+        ensureLoaded()
         let lang = language.rawValue
         let words = store.words[lang] ?? [:]
         let followers = previous.flatMap { store.next[lang]?[normalize($0)] } ?? [:]
