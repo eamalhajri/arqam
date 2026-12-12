@@ -26,6 +26,9 @@ enum KeyAction {
     case pasteClip(ClipItem)
     case openNumberPad
     case openApp                       // the Arqam app's settings
+    case insertEmoji(String)           // an emoji from search results (always goes into the text)
+    case startEmojiSearch
+    case endEmojiSearch                // back to the emoji panel
 }
 
 /// The long-press strip currently on screen.
@@ -113,8 +116,17 @@ final class KeyboardState: ObservableObject {
         mainRows.count + 1 + (settings.showNumberRow ? 1 : 0)
     }
 
-    /// The suggestion bar shows whenever suggestions or the clipboard are on (not on the number pad).
-    var showsBar: Bool { (settings.suggestionsOn || settings.clipboardOn) && padMode == nil }
+    /// The suggestion bar shows whenever suggestions or the clipboard are on (not on the number pad),
+    /// and always while searching emoji (it holds the results).
+    var showsBar: Bool { ((settings.suggestionsOn || settings.clipboardOn) && padMode == nil) || isSearchingEmoji }
+
+    // MARK: Emoji search
+
+    /// The search text while searching emoji; nil when not searching. While searching, the letter
+    /// keys type into this instead of the app.
+    @Published var emojiQuery: String? = nil
+    @Published var emojiResults: [String] = []
+    var isSearchingEmoji: Bool { emojiQuery != nil && padMode == nil }
 
     // MARK: Layout cache (computing key frames once per change, not on every key press)
 
@@ -128,6 +140,7 @@ final class KeyboardState: ObservableObject {
         let globe: Bool
         let pad: PadMode?
         let padWestern: Bool
+        let searching: Bool
     }
     private var cachedLayout: (key: LayoutKey, result: KeyboardLayout.Result)?
 
@@ -136,7 +149,7 @@ final class KeyboardState: ObservableObject {
         keySettings.updatedAt = .distantPast          // timestamps don't change the layout
         let key = LayoutKey(width: width, metrics: m, settings: keySettings, shift: shift,
                             symbols: showingSymbols, page: symbolPage, globe: needsGlobeKey,
-                            pad: padMode, padWestern: padWestern)
+                            pad: padMode, padWestern: padWestern, searching: isSearchingEmoji)
         if let cached = cachedLayout, cached.key == key { return cached.result }
         let result = KeyboardLayout.build(for: self, width: width, m: m)
         cachedLayout = (key, result)

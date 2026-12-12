@@ -46,13 +46,14 @@ struct SuggestionBar: View {
                 appsButton(open: false)
             } else {
                 // The icons the user chose in the app (Top bar icons), in their order.
+                // Like SwiftKey: fixed-width icons from the leading edge, apps button at the far end.
                 ForEach(state.settings.toolbarItems.filter { $0 != .clipboard || state.settings.clipboardOn }) { item in
                     toolButton(item.icon) { open(item) }
                         .accessibilityLabel(item.title)
                 }
+                Spacer(minLength: 0)
                 // Opened from the apps button while typing: same button brings the words back.
                 if showsWords {
-                    Divider().frame(height: m.keyHeight * 0.45)
                     appsButton(open: true)
                 }
             }
@@ -93,7 +94,8 @@ struct SuggestionBar: View {
     private func toolButton(_ icon: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon).font(.system(size: 18))
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .frame(width: 52)
+                .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -183,5 +185,80 @@ struct ClipboardPanel: View {
 
     private func note(_ text: String) -> some View {
         Text(text).font(.footnote).foregroundColor(.secondary).padding(.vertical, 6).padding(.horizontal, 4)
+    }
+}
+
+/// Top of the keyboard while searching emoji (like SwiftKey): the matching emoji on top,
+/// then the search field with what's been typed. Tapping an emoji types it into the app.
+struct EmojiSearchHeader: View {
+    @ObservedObject var state: KeyboardState
+    let m: KeyboardMetrics
+    let perform: (KeyAction) -> Void
+
+    var body: some View {
+        let rowH = KeyboardLayout.barHeight(m)
+        VStack(spacing: 0) {
+            // Results (or most used before anything is typed).
+            let query = state.emojiQuery ?? ""
+            let list = query.trimmingCharacters(in: .whitespaces).isEmpty ? state.mostUsedEmoji : state.emojiResults
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) {
+                    ForEach(Array(list.enumerated()), id: \.offset) { _, e in
+                        Button { perform(.insertEmoji(e)) } label: {
+                            Text(e).font(.system(size: rowH * 0.62))
+                                .frame(width: rowH + 4, height: rowH)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(.horizontal, 6)
+            }
+            .overlay {
+                if list.isEmpty && !query.isEmpty {
+                    Text(loc("No emoji found")).font(.system(size: 14)).foregroundColor(.secondary)
+                }
+            }
+            .frame(height: rowH)
+
+            // Search field.
+            HStack(spacing: 8) {
+                Button { perform(.endEmojiSearch) } label: {
+                    Image(systemName: "chevron.backward").font(.system(size: 17, weight: .semibold))
+                        .frame(width: 36, height: rowH - 8)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(loc("Back"))
+
+                HStack(spacing: 6) {
+                    Image(systemName: "magnifyingglass").foregroundColor(.secondary)
+                    if query.isEmpty {
+                        Rectangle().fill(Color.accentColor).frame(width: 2, height: 18)
+                        Text(loc("Search emoji")).foregroundColor(.secondary)
+                    } else {
+                        Text(query).lineLimit(1).truncationMode(.head)
+                        Rectangle().fill(Color.accentColor).frame(width: 2, height: 18)
+                    }
+                    Spacer(minLength: 0)
+                    if !query.isEmpty {
+                        Button {
+                            state.emojiQuery = ""
+                            state.emojiResults = []
+                        } label: {
+                            Image(systemName: "xmark.circle.fill").foregroundColor(.secondary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(loc("Clear"))
+                    }
+                }
+                .font(.system(size: 16))
+                .padding(.horizontal, 10)
+                .frame(height: rowH - 10)
+                .background(Capsule().fill(Color.primary.opacity(0.1)))
+            }
+            .padding(.horizontal, 8)
+            .frame(height: rowH)
+        }
+        .foregroundColor(.primary)
     }
 }

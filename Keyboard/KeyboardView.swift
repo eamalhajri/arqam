@@ -78,9 +78,15 @@ private struct KeysLayer: View {
             TouchSurface(engine: engine, keys: keys, width: width, metrics: m)
             if let bar = layout.bar {
                 // Above the touch surface so its buttons get their own taps.
-                SuggestionBar(state: state, m: m, perform: perform)
-                    .frame(width: bar.width, height: bar.height)
-                    .offset(x: bar.minX, y: bar.minY)
+                Group {
+                    if state.isSearchingEmoji {
+                        EmojiSearchHeader(state: state, m: m, perform: perform)
+                    } else {
+                        SuggestionBar(state: state, m: m, perform: perform)
+                    }
+                }
+                .frame(width: bar.width, height: bar.height)
+                .offset(x: bar.minX, y: bar.minY)
             }
         }
         .frame(width: width, alignment: .topLeading)

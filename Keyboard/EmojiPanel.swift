@@ -52,10 +52,26 @@ struct EmojiPanel: View {
     var body: some View {
         let sections = self.sections
         VStack(spacing: 0) {
-            Text((sections.first { $0.id == visible } ?? sections.first)?.title.uppercased() ?? "")
-                .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 10).padding(.top, 6).padding(.bottom, 2)
+            // Search (opens the letter keys; results appear above them) · current category.
+            HStack(spacing: 8) {
+                Button { perform(.startEmojiSearch) } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "magnifyingglass")
+                        Text(loc("Search emoji"))
+                        Spacer(minLength: 0)
+                    }
+                    .font(.system(size: 14)).foregroundColor(.secondary)
+                    .padding(.horizontal, 10).frame(height: 30)
+                    .background(Capsule().fill(Color.primary.opacity(0.1)))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                Text((sections.first { $0.id == visible } ?? sections.first)?.title.uppercased() ?? "")
+                    .font(.system(size: 11, weight: .semibold)).foregroundColor(.secondary)
+                    .lineLimit(1)
+                    .frame(maxWidth: 130, alignment: .trailing)
+            }
+            .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 4)
 
             EmojiGrid(sections: sections, cell: m.keyHeight, visible: $visible, jump: jump) { e in
                 perform(.insert(e))
@@ -126,6 +142,11 @@ struct EmojiGrid: UIViewRepresentable {
         view.register(EmojiCell.self, forCellWithReuseIdentifier: EmojiCell.reuseID)
         view.dataSource = context.coordinator
         view.delegate = context.coordinator
+        let hold = UILongPressGestureRecognizer(target: context.coordinator,
+                                                action: #selector(Coordinator.longPress(_:)))
+        hold.minimumPressDuration = 0.35
+        hold.delegate = context.coordinator
+        view.addGestureRecognizer(hold)
         context.coordinator.sections = sections
         return view
     }
@@ -148,7 +169,7 @@ struct EmojiGrid: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, UICollectionViewDataSource, UICollectionViewDelegate {
+    final class Coordinator: NSObject, UICollectionViewDataSource, UICollectionViewDelegate, UIGestureRecognizerDelegate {
         var parent: EmojiGrid
         var sections: [Section] = []
         var lastJump: Jump?
@@ -167,7 +188,7 @@ struct EmojiGrid: UIViewRepresentable {
             if let cell = cell as? EmojiCell, sections.indices.contains(indexPath.section) {
                 let list = sections[indexPath.section].emojis
                 if list.indices.contains(indexPath.item) {
-                    cell.set(list[indexPath.item], size: parent.cell * 0.7)
+                    cell.set(EmojiTones.display(list[indexPath.item]), size: parent.cell * 0.7)
                 }
             }
             return cell
@@ -177,7 +198,65 @@ struct EmojiGrid: UIViewRepresentable {
             collectionView.deselectItem(at: indexPath, animated: false)
             guard sections.indices.contains(indexPath.section),
                   sections[indexPath.section].emojis.indices.contains(indexPath.item) else { return }
-            parent.onTap(sections[indexPath.section].emojis[indexPath.item])
+            parent.onTap(EmojiTones.display(sections[indexPath.section].emojis[indexPath.item]))
+        }
+
+        // MARK: Skin tones (long-press an emoji that has them)
+
+        private var tonePopup: TonePopup?
+        private var tonePath: IndexPath?
+
+        private func emoji(at path: IndexPath) -> String? {
+            guard sections.indices.contains(path.section),
+                  sections[path.section].emojis.indices.contains(path.item) else { return nil }
+            return sections[path.section].emojis[path.item]
+        }
+
+        /// Only emoji with skin tones react to a long-press; others keep their normal tap.
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let view = g.view as? UICollectionView,
+                  let path = view.indexPathForItem(at: g.location(in: view)),
+                  let e = emoji(at: path) else { return false }
+            return EmojiTones.supportsTones(e)
+        }
+
+        @objc func longPress(_ g: UILongPressGestureRecognizer) {
+            guard let view = g.view as? UICollectionView else { return }
+            switch g.state {
+            case .began:
+                guard let path = view.indexPathForItem(at: g.location(in: view)),
+                      let e = emoji(at: path), let cell = view.cellForItem(at: path) else { return }
+                // The strip goes on the keyboard's top view so it can sit above the finger.
+                var host: UIView = view
+                while let s = host.superview, !(s is UIWindow) { host = s }
+                let frame = cell.convert(cell.bounds, to: host)
+                let popup = TonePopup(options: EmojiTones.variants(of: e), cell: parent.cell,
+                                      current: EmojiTones.display(e))
+                popup.place(above: frame, in: host.bounds)
+                host.addSubview(popup)
+                tonePopup = popup
+                tonePath = path
+                UISelectionFeedbackGenerator().selectionChanged()
+            case .changed:
+                if let popup = tonePopup { popup.select(at: g.location(in: popup)) }
+            case .ended:
+                if let popup = tonePopup, let path = tonePath {
+                    popup.select(at: g.location(in: popup))
+                    let chosen = popup.selectedEmoji
+                    EmojiTones.remember(chosen)
+                    parent.onTap(chosen)
+                    view.reloadItems(at: [path])
+                }
+                closeTones()
+            default:
+                closeTones()
+            }
+        }
+
+        private func closeTones() {
+            tonePopup?.removeFromSuperview()
+            tonePopup = nil
+            tonePath = nil
         }
 
         func scroll(_ view: UICollectionView, toSection index: Int) {
@@ -199,6 +278,65 @@ struct EmojiGrid: UIViewRepresentable {
             if parent.visible != id {
                 DispatchQueue.main.async { [weak self] in self?.parent.visible = id }
             }
+        }
+    }
+}
+
+/// The skin-tone strip shown while holding an emoji: slide to a tone and lift to type it.
+final class TonePopup: UIView {
+    private let options: [String]
+    private let cellW: CGFloat
+    private var labels: [UILabel] = []
+    private(set) var selected: Int
+    var selectedEmoji: String { options[selected] }
+
+    init(options: [String], cell: CGFloat, current: String) {
+        self.options = options
+        self.cellW = cell + 2
+        self.selected = options.firstIndex(of: current) ?? 0
+        super.init(frame: CGRect(x: 0, y: 0, width: cellW * CGFloat(options.count) + 8, height: cell + 8))
+        backgroundColor = .secondarySystemBackground
+        layer.cornerRadius = 12
+        layer.shadowColor = UIColor.black.cgColor
+        layer.shadowOpacity = 0.3
+        layer.shadowRadius = 5
+        layer.shadowOffset = CGSize(width: 0, height: 2)
+        for (i, e) in options.enumerated() {
+            let l = UILabel(frame: CGRect(x: 4 + CGFloat(i) * cellW, y: 4, width: cellW, height: cell))
+            l.text = e
+            l.textAlignment = .center
+            l.font = .systemFont(ofSize: cell * 0.68)
+            l.layer.cornerRadius = 8
+            l.layer.masksToBounds = true
+            addSubview(l)
+            labels.append(l)
+        }
+        highlight()
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// Above the held emoji, inside the keyboard; never under the finger when there's room.
+    func place(above key: CGRect, in bounds: CGRect) {
+        var x = key.midX - frame.width / 2
+        x = min(max(4, x), bounds.width - frame.width - 4)
+        let y = max(0, key.minY - frame.height - 4)
+        frame.origin = CGPoint(x: x, y: y)
+    }
+
+    func select(at p: CGPoint) {
+        let i = Int(((p.x - 4) / cellW).rounded(.down))
+        let clamped = min(max(0, i), options.count - 1)
+        if clamped != selected {
+            selected = clamped
+            highlight()
+            UISelectionFeedbackGenerator().selectionChanged()
+        }
+    }
+
+    private func highlight() {
+        for (i, l) in labels.enumerated() {
+            l.backgroundColor = i == selected ? tintColor.withAlphaComponent(0.35) : .clear
         }
     }
 }

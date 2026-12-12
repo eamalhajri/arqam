@@ -72,6 +72,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         engine.cancelAll()
+        if state.emojiQuery != nil { state.emojiQuery = nil }   // next time the keyboard opens normally
         predictorQueue.async { [predictor] in predictor.save() }
     }
 
@@ -79,6 +80,7 @@ final class KeyboardViewController: UIInputViewController {
         super.didReceiveMemoryWarning()
         // Keyboards get very little memory: drop everything that can be rebuilt.
         EmojiGroup.purge()
+        EmojiSearch.shared.purge()
         state.purgeCaches()
         predictorQueue.async { [predictor] in predictor.purgeCaches(); predictor.save() }
     }
@@ -110,6 +112,9 @@ final class KeyboardViewController: UIInputViewController {
     // MARK: - Actions
 
     private func handle(_ action: KeyAction) {
+        // While searching emoji, typing goes into the search, not into the app.
+        if state.isSearchingEmoji, handleEmojiSearch(action) { return }
+
         // Typing closes the icons opened with the apps button, so the words come back.
         switch action {
         case .insert, .backspace, .space, .returnKey, .acceptSuggestion, .digitVariant, .pasteClip,
@@ -185,6 +190,23 @@ final class KeyboardViewController: UIInputViewController {
             state.panel = .keys
             state.padWestern = state.settings.padDigits == .western
             state.padMode = .manual
+            updateHeight()
+
+        case .insertEmoji(let e):
+            textDocumentProxy.insertText(e)
+            state.noteEmoji(e)
+
+        case .startEmojiSearch:
+            engine.cancelAll()
+            state.emojiQuery = ""
+            state.emojiResults = []
+            state.shift = .off
+            state.showingSymbols = false
+            state.panel = .keys
+            updateHeight()
+
+        case .endEmojiSearch:
+            state.emojiQuery = nil
             updateHeight()
 
         case .openApp:
@@ -268,6 +290,45 @@ final class KeyboardViewController: UIInputViewController {
         } else if auto == nil, state.padMode != nil, state.padMode != .manual {
             state.padMode = nil
         }
+    }
+
+    // MARK: - Emoji search
+
+    /// Handles a key while searching emoji. Returns false for actions that should run as usual
+    /// (they end the search first).
+    private func handleEmojiSearch(_ action: KeyAction) -> Bool {
+        var query = state.emojiQuery ?? ""
+        switch action {
+        case .insert(let text):
+            query += text
+            if state.shift == .on { state.shift = .off }
+        case .digitVariant(let system, let index):
+            query += system.digits[index]
+        case .space:
+            if !query.isEmpty && !query.hasSuffix(" ") { query += " " }
+        case .backspace:
+            if !query.isEmpty { query.removeLast() }
+        case .returnKey, .endEmojiSearch:
+            state.emojiQuery = nil
+            state.panel = .emoji           // back to the emoji panel, like SwiftKey's ‹
+            updateHeight()
+            return true
+        case .insertEmoji(let e):
+            textDocumentProxy.insertText(e)
+            state.noteEmoji(e)
+            return true
+        case .shift, .toggleSymbols, .switchLanguage, .nextKeyboard:
+            return false                   // keep searching, just change the keys
+        default:
+            state.emojiQuery = nil         // anything else ends the search
+            updateHeight()
+            return false
+        }
+        state.emojiQuery = query
+        state.emojiResults = query.trimmingCharacters(in: .whitespaces).isEmpty
+            ? []
+            : EmojiSearch.shared.search(query, language: state.language.code.lowercased()).map(EmojiTones.display)
+        return true
     }
 
     // MARK: - Feedback

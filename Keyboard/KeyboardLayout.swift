@@ -101,8 +101,10 @@ enum KeyboardLayout {
         var bar: CGRect? = nil
         // Suggestion bar: always the top row, above the numbers.
         if state.showsBar {
-            bar = CGRect(x: 0, y: 0, width: W, height: barHeight(m))
-            y = barHeight(m) + s / 2
+            // While searching emoji the top area has two rows: results, then the search field.
+            let barH = barHeight(m) * (state.isSearchingEmoji ? 2 : 1)
+            bar = CGRect(x: 0, y: 0, width: W, height: barH)
+            y = barH + s / 2
         }
         let lang = state.language
         let settings = state.settings
@@ -192,7 +194,7 @@ enum KeyboardLayout {
 
     static func height(for state: KeyboardState, m: KeyboardMetrics) -> CGFloat {
         let rows = CGFloat(max(state.visibleRowCount, 4))
-        let bar = state.showsBar ? barHeight(m) - m.spacing / 2 : 0
+        let bar = state.showsBar ? barHeight(m) * (state.isSearchingEmoji ? 2 : 1) - m.spacing / 2 : 0
         return rows * m.keyHeight + (rows + 1) * m.spacing + bar
     }
 

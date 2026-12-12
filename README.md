@@ -46,6 +46,9 @@ Keyboard/       keyboard extension:
   WordPredictor.swift           learns words + next words, suggests completions
   Words/words-<language>.json   1,400 most common words per language, from wordfreq
                                 (github.com/rspeer/wordfreq; word lists CC BY-SA 4.0, credit: Robyn Speer)
+  EmojiSearch/emoji-search-<language>.json  emoji names and keywords for search, from Unicode CLDR
+                                annotations (unicode.org/cldr; Unicode License v3)
+  emoji-tones.json              emoji that support skin tones, from unicode-emoji-json (MIT)
   emoji.json                    emoji data (unicode-emoji-json, MIT)
 Shared/         compiled into both: NumeralSystem, KeyboardLanguage (+ languages.json), SettingsStore, ClipboardStore
 Support/        Info.plists and entitlements
