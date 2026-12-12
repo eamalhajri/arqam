@@ -39,6 +39,8 @@ final class KeyboardViewController: UIInputViewController {
 
         state.onSettingsChange = { [weak self] in self?.updateHeight() }
         state.onKeyDown = { [weak self] kind in self?.keyFeedback(kind) }
+        NotificationCenter.default.addObserver(forName: .NSExtensionHostWillResignActive, object: nil,
+                                               queue: .main) { [weak self] _ in self?.hostLeaving = true }
 
         let height = view.heightAnchor.constraint(equalToConstant: 260)
         height.priority = UILayoutPriority(999)
@@ -72,6 +74,7 @@ final class KeyboardViewController: UIInputViewController {
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         engine.cancelAll()
+        hostLeaving = true
         if state.emojiQuery != nil { state.emojiQuery = nil }   // next time the keyboard opens normally
         predictorQueue.async { [predictor] in predictor.save() }
     }
@@ -211,7 +214,7 @@ final class KeyboardViewController: UIInputViewController {
 
         case .openApp:
             engine.cancelAll()
-            if !openContainingApp() { state.panel = .settings }   // couldn't open the app: show the keyboard's own settings
+            openAppChecked()
 
         case .toggleNumberRow:
             state.toggleNumberRow()
@@ -352,6 +355,21 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     // MARK: - Open the Arqam app
+
+    /// Set when the app this keyboard is typing into goes to the background (e.g. Arqam opened).
+    private var hostLeaving = false
+
+    /// iOS sometimes ignores the first request to open the app. If we're still on screen shortly
+    /// after, try once more; if that fails too, show the keyboard's own settings panel, so a single
+    /// tap on Settings always does something.
+    private func openAppChecked(attempt: Int = 1) {
+        hostLeaving = false
+        guard openContainingApp() else { state.panel = .settings; return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { [weak self] in
+            guard let self, !self.hostLeaving, self.view.window != nil else { return }
+            if attempt < 2 { self.openAppChecked(attempt: attempt + 1) } else { self.state.panel = .settings }
+        }
+    }
 
     /// Keyboards have no official API to open their app; this walks the responder chain to the
     /// application object and asks it to open the app's own URL (arqam://settings).

@@ -105,7 +105,7 @@ final class KeyboardState: ObservableObject {
     var mainRows: [[String]] {
         if showingSymbols {
             var rows = language.symbolRows(page: symbolPage)
-            if !settings.showNumberRow && symbolPage == 1 { rows.insert(digits, at: 0) }
+            if !numberRowShown && symbolPage == 1 { rows.insert(digits, at: 0) }
             return rows
         }
         guard language.hasShift, shift != .off else { return language.rows }
@@ -113,8 +113,12 @@ final class KeyboardState: ObservableObject {
     }
 
     var visibleRowCount: Int {
-        mainRows.count + 1 + (settings.showNumberRow ? 1 : 0)
+        mainRows.count + 1 + (numberRowShown ? 1 : 0)
     }
+
+    /// The number row hides while searching emoji: the search rows take its place, so the keyboard
+    /// keeps its height (iOS doesn't always let a keyboard grow while it's on screen).
+    var numberRowShown: Bool { settings.showNumberRow && !isSearchingEmoji }
 
     /// The suggestion bar shows whenever suggestions or the clipboard are on (not on the number pad),
     /// and always while searching emoji (it holds the results).

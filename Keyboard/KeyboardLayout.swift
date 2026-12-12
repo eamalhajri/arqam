@@ -102,7 +102,7 @@ enum KeyboardLayout {
         // Suggestion bar: always the top row, above the numbers.
         if state.showsBar {
             // While searching emoji the top area has two rows: results, then the search field.
-            let barH = barHeight(m) * (state.isSearchingEmoji ? 2 : 1)
+            let barH = topHeight(state, m)
             bar = CGRect(x: 0, y: 0, width: W, height: barH)
             y = barH + s / 2
         }
@@ -113,7 +113,7 @@ enum KeyboardLayout {
         let base = (W - 2 * e - 9 * s) / 10
 
         // Number row: 10 keys, edge to edge.
-        if settings.showNumberRow {
+        if state.numberRowShown {
             let systems = settings.variantSystems(for: lang)
             for (i, digit) in state.digits.enumerated() {
                 let frame = CGRect(x: e + CGFloat(i) * (base + s), y: y, width: base, height: h)
@@ -192,9 +192,16 @@ enum KeyboardLayout {
         return Result(keys: keys, bar: bar)
     }
 
+    /// Height of the top area: the suggestion bar, or while searching emoji the results row plus the
+    /// search field, which use the number row's space so the keyboard doesn't change height.
+    static func topHeight(_ state: KeyboardState, _ m: KeyboardMetrics) -> CGFloat {
+        guard state.isSearchingEmoji else { return barHeight(m) }
+        return state.settings.showNumberRow ? barHeight(m) + m.keyHeight + m.spacing : barHeight(m) * 2
+    }
+
     static func height(for state: KeyboardState, m: KeyboardMetrics) -> CGFloat {
         let rows = CGFloat(max(state.visibleRowCount, 4))
-        let bar = state.showsBar ? barHeight(m) * (state.isSearchingEmoji ? 2 : 1) - m.spacing / 2 : 0
+        let bar = state.showsBar ? topHeight(state, m) - m.spacing / 2 : 0
         return rows * m.keyHeight + (rows + 1) * m.spacing + bar
     }
 

@@ -57,7 +57,7 @@ struct KeyboardSettings: Codable, Equatable {
     /// Version of this saved format. Bump it when a new build has to change saved values
     /// (see `migrated()`); just adding a new setting with a default does NOT need a bump.
     var schemaVersion: Int = KeyboardSettings.currentSchema
-    static let currentSchema = 2
+    static let currentSchema = 3
 
     /// The number type shown on the row for a language.
     func rowSystem(for language: KeyboardLanguage) -> NumeralSystem {
@@ -106,7 +106,7 @@ enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// What a new user gets.
-    static let defaults: [ToolbarItem] = [.settings, .clipboard]
+    static let defaults: [ToolbarItem] = [.settings, .numberType, .clipboard]
 
     var title: String {
         switch self {
@@ -276,7 +276,11 @@ extension KeyboardSettings {
             let oldDefault: [ToolbarItem] = [.clipboard, .emoji, .numberPad, .numberType, .language, .settings]
             if s.toolbarItems == oldDefault { s.toolbarItems = ToolbarItem.defaults }
         }
-        // Future steps go here: if s.schemaVersion < 3 { … }
+        if s.schemaVersion < 3 {
+            // v3: Number type joins the default top bar. Only if the user kept the v2 default.
+            if s.toolbarItems == [.settings, .clipboard] { s.toolbarItems = ToolbarItem.defaults }
+        }
+        // Future steps go here: if s.schemaVersion < 4 { … }
         s.schemaVersion = KeyboardSettings.currentSchema
         return s
     }

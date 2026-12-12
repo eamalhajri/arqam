@@ -46,10 +46,28 @@ struct SuggestionBar: View {
                 appsButton(open: false)
             } else {
                 // The icons the user chose in the app (Top bar icons), in their order.
-                // Like SwiftKey: fixed-width icons from the leading edge, apps button at the far end.
+                // Fixed-width icons in the middle; the apps button (while typing) at the far end,
+                // balanced by an empty space at the start so the icons stay centred.
+                Spacer(minLength: 0)
+                if showsWords { Color.clear.frame(width: 44) }
                 ForEach(state.settings.toolbarItems.filter { $0 != .clipboard || state.settings.clipboardOn }) { item in
-                    toolButton(item.icon) { open(item) }
+                    if item == .numberType {
+                        // Shows the digits in use (١٢٣, 123, ۱۲۳…); opens the number types.
+                        Button { open(item) } label: {
+                            Text(state.rowSystem.keyLabel)
+                                .font(.system(size: 15, weight: .semibold))
+                                .lineLimit(1).minimumScaleFactor(0.6)
+                                .environment(\.layoutDirection, .leftToRight)
+                                .frame(width: 52)
+                                .frame(maxHeight: .infinity)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(item.title)
+                    } else {
+                        toolButton(item.icon) { open(item) }
+                            .accessibilityLabel(item.title)
+                    }
                 }
                 Spacer(minLength: 0)
                 // Opened from the apps button while typing: same button brings the words back.
@@ -196,7 +214,7 @@ struct EmojiSearchHeader: View {
     let perform: (KeyAction) -> Void
 
     var body: some View {
-        let rowH = KeyboardLayout.barHeight(m)
+        let rowH = KeyboardLayout.topHeight(state, m) / 2
         VStack(spacing: 0) {
             // Results (or most used before anything is typed).
             let query = state.emojiQuery ?? ""
