@@ -164,7 +164,9 @@ enum KeyboardLayout {
                     x += unit + s
                 }
                 keys.append(KeySpec(id: "del", kind: .backspace, systemImage: "delete.left",
-                                    frame: CGRect(x: x, y: y, width: hasLeftKey ? W - e - x : sideW, height: h),
+                                    // Always at the right edge; without shift it's as wide as Return.
+                                    frame: hasLeftKey ? CGRect(x: x, y: y, width: W - e - x, height: h)
+                                                      : CGRect(x: W - e - sideW, y: y, width: sideW, height: h),
                                     style: .special))
             } else {
                 x = (W - lettersW) / 2           // shorter rows are centred

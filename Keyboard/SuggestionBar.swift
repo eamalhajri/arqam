@@ -55,14 +55,19 @@ struct SuggestionBar: View {
                 }
                 Divider().frame(height: m.keyHeight * 0.45)
                 appsButton(open: false)
+                hideButton()
             } else {
                 // The icons the user chose in the app (Top bar icons), in their order.
                 // Fixed-width icons in the middle; the apps button (while typing) at the far end,
                 // balanced by an empty space at the start so the icons stay centred.
+                // Hide keyboard isn't in the middle group: it always sits at the far right.
+                let trailing: CGFloat = (showsWords ? 44 : 0) + (wantsHide ? 46 : 0)
                 Spacer(minLength: 0)
-                if showsWords { Color.clear.frame(width: 44) }
+                Color.clear.frame(width: trailing)
                 HStack(spacing: 14) {
-                ForEach(state.settings.toolbarItems.filter { $0 != .clipboard || state.settings.clipboardOn }) { item in
+                ForEach(state.settings.toolbarItems.filter {
+                    ($0 != .clipboard || state.settings.clipboardOn) && $0 != .hideKeyboard
+                }) { item in
                     if item == .numberType {
                         // Shows the digits in use (١٢٣, 123, ۱۲۳…); opens the number types.
                         Button { open(item) } label: {
@@ -88,6 +93,7 @@ struct SuggestionBar: View {
                 if showsWords {
                     appsButton(open: true)
                 }
+                hideButton()
             }
         }
         .foregroundColor(.primary)
@@ -100,6 +106,22 @@ struct SuggestionBar: View {
     }
 
     /// Square "apps" button: shows the icons while typing (open: false) or goes back to the words (open: true).
+    private var wantsHide: Bool { state.settings.toolbarItems.contains(.hideKeyboard) }
+
+    /// Puts the keyboard away. Always the last thing on the right of the bar, also while typing.
+    @ViewBuilder private func hideButton() -> some View {
+        if wantsHide {
+            Button { perform(.dismissKeyboard) } label: {
+                Image(systemName: ToolbarItem.hideKeyboard.icon).font(.system(size: 17))
+                    .frame(width: 46)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(ToolPressStyle())
+            .accessibilityLabel(ToolbarItem.hideKeyboard.title)
+        }
+    }
+
     private func appsButton(open: Bool) -> some View {
         Button { state.toolsWhileTyping.toggle() } label: {
             Image(systemName: open ? "square.grid.2x2.fill" : "square.grid.2x2")
