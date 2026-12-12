@@ -52,7 +52,7 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable, Codable {
     /// Symbols window, two pages (the 1/2 key on the last row flips between them).
     func symbolRows(page: Int) -> [[String]] {
         if page == 2 {
-            return [["[", "]", "{", "}", "<", ">", "=", "^", "\\", "|"],
+            return [["[", "]", "{", "}", "<", ">", "\\", "|", "`", "‰"],
                     ["€", "£", "$", "¥", "¢", "₹", "°", "©", "®", "™"],
                     ["§", "¶", "•", "√", "π", "÷", "×", "±"]]
         }
