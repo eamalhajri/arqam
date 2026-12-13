@@ -141,9 +141,10 @@ enum KeyboardLayout {
             if isLast {
                 let spare = W - 2 * e - lettersW - s * CGFloat(hasLeftKey ? 2 : 1)
                 // With shift (or 1/2) on the left, both side keys share the spare width. Without one
-                // (Arabic…), delete is as wide as Return and the letters + delete sit centred.
+                // (Arabic…), the letters start at the left edge, each under a key of the row above,
+                // and delete (as wide as Return) sits at the right edge with any gap before it.
                 let sideW = hasLeftKey ? spare / 2 : min(spare, base * 1.6)
-                x = hasLeftKey ? e : e + (spare - sideW) / 2
+                x = e
                 if hasShift {
                     keys.append(KeySpec(id: "shift", kind: .shift,
                                         systemImage: state.shift == .locked ? "capslock.fill"
