@@ -45,6 +45,13 @@ struct KeyPopup: Equatable {
     }
 }
 
+/// What the fingers are doing right now. Watched only by the key faces and pop-ups.
+final class TouchState: ObservableObject {
+    @Published var pressedKeys: Set<String> = []
+    @Published var popup: KeyPopup?
+    @Published var spaceSwipeOffset: CGFloat = 0
+}
+
 /// Observable state that drives the SwiftUI keyboard.
 final class KeyboardState: ObservableObject {
     @Published private(set) var settings: KeyboardSettings
@@ -53,9 +60,10 @@ final class KeyboardState: ObservableObject {
     @Published var symbolPage = 1
     @Published var needsGlobeKey = false
     @Published var panel: KeyboardPanel = .keys
-    @Published var pressedKeys: Set<String> = []
-    @Published var popup: KeyPopup?
-    @Published var spaceSwipeOffset: CGFloat = 0
+    /// Keys held down, the long-press strip and the space-bar swipe. Kept in their own object
+    /// because they change twice on every key press: only the key faces watch them, so a press
+    /// no longer redraws the whole keyboard (top bar, panels) as it did.
+    let touch = TouchState()
     @Published private(set) var recentEmoji: [String]
     /// How often each emoji was used; "Most used" is ranked by this.
     @Published private(set) var emojiCounts: [String: Int]

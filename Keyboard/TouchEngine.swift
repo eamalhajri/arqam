@@ -56,7 +56,7 @@ final class TouchEngine {
     // MARK: Touch phases
 
     func began(_ id: ObjectIdentifier, at p: CGPoint) {
-        guard state.popup == nil, let k = key(at: p) else { return }
+        guard state.touch.popup == nil, let k = key(at: p) else { return }
 
         // Rollover: a new finger commits any character still held by another finger.
         for (otherID, t) in tracked where !t.committed {
@@ -65,7 +65,7 @@ final class TouchEngine {
         }
 
         tracked[id] = Tracked(key: k, start: p)
-        state.pressedKeys.insert(k.id)
+        state.touch.pressedKeys.insert(k.id)
         state.onKeyDown?(k.kind)
 
         switch k.kind {
@@ -94,7 +94,7 @@ final class TouchEngine {
 
     func moved(_ id: ObjectIdentifier, to p: CGPoint) {
         guard var t = tracked[id] else { return }
-        if popupOwner == id, var popup = state.popup {
+        if popupOwner == id, var popup = state.touch.popup {
             // A finger that hasn't really moved keeps the default choice selected.
             if !t.slid && hypot(p.x - t.start.x, p.y - t.start.y) < 8 { return }
             t.slid = true
@@ -106,13 +106,13 @@ final class TouchEngine {
                 let area = CGRect(origin: g.origin, size: g.size).insetBy(dx: -6, dy: -6)
                 if !area.contains(p) { idx = -1 }
             }
-            if idx != popup.selected { popup.selected = idx; state.popup = popup }
+            if idx != popup.selected { popup.selected = idx; state.touch.popup = popup }
             return
         }
         if t.key.kind == .space {
             let dx = p.x - t.start.x
             if abs(dx) > swipeThreshold { t.swipe = true }
-            state.spaceSwipeOffset = t.swipe ? max(-60, min(60, dx / 3)) : 0
+            state.touch.spaceSwipeOffset = t.swipe ? max(-60, min(60, dx / 3)) : 0
             tracked[id] = t
         }
     }
@@ -121,16 +121,16 @@ final class TouchEngine {
         guard let t = tracked.removeValue(forKey: id) else { return }
         finishCommon(t.key)
 
-        if popupOwner == id, let popup = state.popup {
+        if popupOwner == id, let popup = state.touch.popup {
             popupOwner = nil
-            state.popup = nil
+            state.touch.popup = nil
             if popup.options.indices.contains(popup.selected) { run(popup.options[popup.selected].command) }
             return
         }
         if t.committed { return }
 
         if t.key.kind == .space && t.swipe {
-            state.spaceSwipeOffset = 0
+            state.touch.spaceSwipeOffset = 0
             perform(.switchLanguage(forward: p.x > t.start.x))  // swipe right = next language, left = previous
             return
         }
@@ -140,8 +140,8 @@ final class TouchEngine {
     func cancelled(_ id: ObjectIdentifier) {
         guard let t = tracked.removeValue(forKey: id) else { return }
         finishCommon(t.key)
-        if popupOwner == id { popupOwner = nil; state.popup = nil }
-        state.spaceSwipeOffset = 0
+        if popupOwner == id { popupOwner = nil; state.touch.popup = nil }
+        state.touch.spaceSwipeOffset = 0
     }
 
     func cancelAll() {
@@ -151,7 +151,7 @@ final class TouchEngine {
     // MARK: Helpers
 
     private func finishCommon(_ key: KeySpec) {
-        state.pressedKeys.remove(key.id)
+        state.touch.pressedKeys.remove(key.id)
         longPress?.cancel(); longPress = nil
         if key.kind == .backspace { repeatTimer?.invalidate(); repeatTimer = nil }
     }
@@ -160,11 +160,11 @@ final class TouchEngine {
         guard !key.alternates.isEmpty else { return }
         let g = KeyboardLayout.popupGeometry(for: key, count: key.alternates.count, width: width, m: metrics)
         popupOwner = owner
-        state.pressedKeys.remove(key.id)
+        state.touch.pressedKeys.remove(key.id)
         // Characters: the first option (what a plain release types) starts selected, right above
         // the key. Menus (the emoji key's Settings) start with nothing selected, so letting go
         // without sliding onto a choice does nothing.
-        state.popup = KeyPopup(keyID: key.id, options: key.alternates,
+        state.touch.popup = KeyPopup(keyID: key.id, options: key.alternates,
                                selected: Self.isMenu(key.alternates) ? -1 : 0, geometry: g)
     }
 

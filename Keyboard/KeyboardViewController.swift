@@ -1,6 +1,7 @@
 import UIKit
 import SwiftUI
 import AudioToolbox
+import os
 
 /// Principal class of the keyboard extension (see Keyboard-Info.plist).
 final class KeyboardViewController: UIInputViewController {
@@ -14,6 +15,9 @@ final class KeyboardViewController: UIInputViewController {
     private let predictorQueue = WordPredictor.queue
     private var hostObserver: NSObjectProtocol?
     private var suggestionRequest = 0
+    /// The newest suggestion request, readable from the predictor queue, so work for keys
+    /// already typed past is skipped instead of piling up while typing fast.
+    private let latestSuggestion = OSAllocatedUnfairLock(initialState: 0)
     private var lastKeyboardType: UIKeyboardType?
     private let pasteboardCountKey = "lastPasteboardChangeCount"
     private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
@@ -291,7 +295,10 @@ final class KeyboardViewController: UIInputViewController {
         let lang = state.language
         suggestionRequest += 1
         let request = suggestionRequest
+        let latest = latestSuggestion
+        latest.withLock { $0 = request }
         predictorQueue.async { [weak self, predictor] in
+            guard latest.withLock({ $0 }) == request else { return }      // a newer key is already queued
             let list = predictor.suggestions(prefix: partial, previous: previous, language: lang)
             DispatchQueue.main.async {
                 guard let self, request == self.suggestionRequest else { return }   // a newer keystroke won

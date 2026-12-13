@@ -54,13 +54,7 @@ private struct KeysLayer: View {
         let effect = state.settings.keyPressEffect      // cached: recomputed only when something changes
         let keys = layout.keys
         ZStack(alignment: .topLeading) {
-            ForEach(keys) { key in
-                KeyFace(key: key, m: m, palette: palette,
-                        pressed: effect != .none && state.pressedKeys.contains(key.id),
-                        swipeOffset: key.kind == .space ? state.spaceSwipeOffset : 0)
-                    .equatable()                                 // only the key that changed redraws
-                    .offset(x: key.frame.minX, y: key.frame.minY)
-            }
+            KeyFacesLayer(touch: state.touch, keys: keys, m: m, palette: palette, effect: effect)
             TouchSurface(engine: engine, keys: keys, width: width, metrics: m)
             if let bar = layout.bar {
                 // Above the touch surface so its buttons get their own taps.
@@ -76,9 +70,49 @@ private struct KeysLayer: View {
             }
             // Pop-ups go on top of everything (also over the top bar, which the number row's
             // pop-up covers), so nothing shows through them.
-            if effect == .popUp, state.popup == nil {
+            PopupLayer(touch: state.touch, keys: keys, width: width, m: m, palette: palette, effect: effect)
+        }
+        .frame(width: width, alignment: .topLeading)
+    }
+}
+
+/// The drawn keys. Redrawn on each press (pressed look), without touching the rest of the keyboard.
+private struct KeyFacesLayer: View {
+    @ObservedObject var touch: TouchState
+    let keys: [KeySpec]
+    let m: KeyboardMetrics
+    let palette: Palette
+    let effect: KeyPressEffect
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            ForEach(keys) { key in
+                KeyFace(key: key, m: m, palette: palette,
+                        pressed: effect != .none && touch.pressedKeys.contains(key.id),
+                        swipeOffset: key.kind == .space ? touch.spaceSwipeOffset : 0)
+                    .equatable()                                 // only the key that changed redraws
+                    .offset(x: key.frame.minX, y: key.frame.minY)
+            }
+        }
+        .allowsHitTesting(false)                                 // touches go to the touch surface
+    }
+}
+
+/// The pressed letter's callout and the long-press strip. They only draw: a finger landing on
+/// them must still reach the key underneath, or fast typing loses letters.
+private struct PopupLayer: View {
+    @ObservedObject var touch: TouchState
+    let keys: [KeySpec]
+    let width: CGFloat
+    let m: KeyboardMetrics
+    let palette: Palette
+    let effect: KeyPressEffect
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            if effect == .popUp, touch.popup == nil {
                 // The pressed letter pops up above the finger.
-                ForEach(keys.filter { state.pressedKeys.contains($0.id) && $0.showsCallout }) { key in
+                ForEach(keys.filter { touch.pressedKeys.contains($0.id) && $0.showsCallout }) { key in
                     if let f = KeyboardLayout.calloutFrame(for: key, width: width, m: m) {
                         KeyCallout(label: key.label, m: m, palette: palette)
                             .frame(width: f.width, height: f.height)
@@ -86,12 +120,13 @@ private struct KeysLayer: View {
                     }
                 }
             }
-            if let popup = state.popup {
+            if let popup = touch.popup {
                 PopupStrip(popup: popup, m: m)
+                    .environment(\.palette, palette)
                     .offset(x: popup.geometry.origin.x, y: popup.geometry.origin.y)
             }
         }
-        .frame(width: width, alignment: .topLeading)
+        .allowsHitTesting(false)
     }
 }
 
