@@ -83,9 +83,10 @@ struct ContentView: View {
                 }
                 .padding(16)
             }
-            // Tapping anywhere outside the text box, or scrolling, puts the keyboard away.
+            // Tapping outside the text box, or scrolling, puts the keyboard away.
+            // Taps inside the box (cursor, double-tap to select) keep it up.
             .scrollDismissesKeyboard(.interactively)
-            .simultaneousGesture(TapGesture().onEnded { typing = false })
+            .dismissKeyboardOnTapOutside()
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Arqam")
         }
