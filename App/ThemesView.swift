@@ -426,11 +426,15 @@ struct BuySheet: View {
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Make Arqam yours")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-            .alert(store.message ?? "", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
+            .toolbar { SwiftUI.ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+            .alert(store.message ?? "", isPresented: showingMessage) {
                 Button("OK", role: .cancel) {}
             }
         }
+    }
+
+    private var showingMessage: Binding<Bool> {
+        Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })
     }
 
     private func packOption(_ pack: StorePack) -> some View {

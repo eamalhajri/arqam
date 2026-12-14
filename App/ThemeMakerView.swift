@@ -72,7 +72,7 @@ struct ThemeMakerView: View {
         }
         .navigationTitle(isNew ? loc("Create your own") : loc("Edit theme"))
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+        .toolbar { SwiftUI.ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         .onChange(of: pick) { _, item in loadPhoto(item) }
         .onAppear { if draft.hasPhoto, photo == nil { photo = loadFile("custom-\(draft.id)-src.jpg") } }
         .sheet(isPresented: $showBuy) {
