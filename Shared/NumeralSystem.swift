@@ -20,6 +20,25 @@ enum NumeralSystem: String, CaseIterable, Identifiable, Codable {
     /// Localized name (see Localizable.xcstrings).
     var displayName: String { loc(englishName) }
 
+    /// Where these digits are used (shown under each type in the app).
+    var usage: String {
+        switch self {
+        case .western:         return "English and most languages worldwide"
+        case .arabicIndic:     return "Arabic in the Gulf, Egypt and the Levant"
+        case .persian:         return "Persian and Urdu; 4, 5 and 6 look different from Arabic"
+        case .devanagari:      return "Hindi, Marathi and Nepali"
+        case .bengali:         return "Bengali and Assamese"
+        case .gurmukhi:        return "Punjabi"
+        case .gujarati:        return "Gujarati"
+        case .tamil:           return "Tamil"
+        case .telugu:          return "Telugu"
+        case .kannada:         return "Kannada"
+        case .malayalam:       return "Malayalam"
+        case .greekAlphabetic: return "Traditional Greek numbering with letters (α = 1, β = 2…)"
+        case .roman:           return "Roman numerals, for lists, chapters and clocks"
+        }
+    }
+
     var englishName: String {
         switch self {
         case .western:         return "Western Arabic"

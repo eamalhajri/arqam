@@ -7,6 +7,8 @@ struct ContentView: View {
     @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
+    @StateObject private var store = Store.shared
+    @AppStorage("betaUnlockAll") private var betaUnlock = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -27,20 +29,32 @@ struct ContentView: View {
                         NavigationLink { ThemesView(settings: $settings) } label: {
                             HubCard(icon: "paintpalette.fill", tint: .pink, title: loc("Themes"),
                                     subtitle: loc("Change the look of your keys")) {
-                                KeyboardThumbnail(theme: settings.theme, scheme: scheme)
+                                ThemeThumb(id: ThemeID.current(settings), settings: settings)
                                     .frame(width: 112)
                             }
                         }
                         NavigationLink { NumberTypesView(settings: $settings) } label: {
                             HubCard(icon: "textformat.123", tint: .orange, title: loc("Numbers"),
-                                    subtitle: loc("Choose the digits on the number row")) {
+                                    subtitle: loc("The always-on row of digits and its types")) {
                                 NumberArt(samples: settings.enabledLanguages.map { settings.rowSystem(for: $0).keyLabel })
                             }
                         }
                         NavigationLink { TypingView(settings: $settings) } label: {
                             HubCard(icon: "hand.tap.fill", tint: .teal, title: loc("Typing"),
-                                    subtitle: loc("Key size, pop-up, sound and vibration")) {
+                                    subtitle: loc("Key size, pop-up and vibration")) {
                                 SymbolArt(name: "keyboard", tint: .teal)
+                            }
+                        }
+                        NavigationLink { KeySoundsView(settings: $settings) } label: {
+                            HubCard(icon: "speaker.wave.2.fill", tint: .orange, title: loc("Key sounds"),
+                                    subtitle: loc("Mechanical, typewriter, bubble and more")) {
+                                SymbolArt(name: "waveform", tint: .orange)
+                            }
+                        }
+                        NavigationLink { KeyFontsView(settings: $settings) } label: {
+                            HubCard(icon: "textformat", tint: .gray, title: loc("Key fonts"),
+                                    subtitle: loc("Kufi, Naskh, Ruqaa and modern fonts")) {
+                                Text("أ Aa").font(.system(size: 26, weight: .bold, design: .serif)).foregroundStyle(Color.accentColor)
                             }
                         }
                         NavigationLink { ToolbarItemsView(settings: $settings) } label: {
@@ -57,7 +71,7 @@ struct ContentView: View {
                         }
                         NavigationLink { ClipboardSettingsView(settings: $settings) } label: {
                             HubCard(icon: "doc.on.clipboard.fill", tint: .purple, title: loc("Clipboard"),
-                                    subtitle: loc("Paste and keep copied text")) {
+                                    subtitle: loc("Paste recent text, pin what you need")) {
                                 SymbolArt(name: "pin.fill", tint: .purple)
                             }
                         }
@@ -90,6 +104,12 @@ struct ContentView: View {
             .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle("Arqam")
         }
+        .environmentObject(store)
+        .task { store.start() }
+        .onChange(of: store.purchased) { _, _ in applyPurchases() }
+        .onChange(of: store.ready) { _, _ in applyPurchases() }
+        .onChange(of: store.isBeta) { _, _ in applyPurchases() }
+        .onChange(of: betaUnlock) { _, _ in applyPurchases() }
         .onChange(of: settings) { oldValue, newValue in
             var s = newValue
             if oldValue.numeralOrder != newValue.numeralOrder || oldValue.matchLanguage != newValue.matchLanguage {
@@ -98,14 +118,23 @@ struct ContentView: View {
             SettingsStore.save(s)
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { settings = SettingsStore.load() }
+            if phase == .active { settings = SettingsStore.load(); applyPurchases() }
         }
+    }
+
+    /// Copies what the user owns (from the App Store) into the settings the keyboard reads.
+    private func applyPurchases() {
+        guard store.ready else { return }
+        let owned = store.purchased.subtracting([Premium.plusID]).sorted()
+        let plus = store.purchased.contains(Premium.plusID) || (store.isBeta && betaUnlock)
+        if settings.ownedPacks != owned { settings.ownedPacks = owned }
+        if settings.plus != plus { settings.plus = plus }
     }
 }
 
 // MARK: - Detail screens
 
-/// Key size, pop-up effect, sound and vibration.
+/// Key size, pop-up effect and vibration (sounds have their own card).
 struct TypingView: View {
     @Binding var settings: KeyboardSettings
     var body: some View {
@@ -126,10 +155,9 @@ struct TypingView: View {
                 Picker("Key press effect", selection: $settings.keyPressEffect) {
                     ForEach(KeyPressEffect.allCases) { Text($0.title).tag($0) }
                 }
-                Toggle("Sound on key press", isOn: $settings.keySound)
                 Toggle("Vibrate on key press", isOn: $settings.keyVibration)
             } footer: {
-                Text("Sound and vibration need Full Access; the sound also follows the silent switch.")
+                Text("Vibration needs Full Access. Key sounds are in the Key sounds card.")
             }
         }
         .navigationTitle("Typing")
@@ -159,23 +187,40 @@ struct SuggestionsView: View {
     }
 }
 
-/// Clipboard on/off, how long copied items stay, and saved clips.
+/// Clipboard on/off and saved clips, with the simple fixed rule for recent clips.
 struct ClipboardSettingsView: View {
     @Binding var settings: KeyboardSettings
     var body: some View {
         Form {
             Section {
                 Toggle("Clipboard", isOn: $settings.clipboardOn)
-                Picker("Keep copied items", selection: $settings.clipRetention) {
-                    ForEach(ClipRetention.allCases) { Text($0.title).tag($0) }
-                }
-                .disabled(!settings.clipboardOn)
                 NavigationLink("Saved clips") { ClipboardView(retention: settings.clipRetention) }
+            }
+            Section {
+                TipRow(symbol: "doc.on.clipboard", bold: "Copy", text: "any text, and Paste appears in the top bar of the keyboard.")
+                TipRow(symbol: "clock", bold: "Recent clips", text: "are cleared after 1 day, and only the last 20 are kept.")
+                TipRow(symbol: "pin.fill", bold: "Pin", text: "a clip to keep it until you delete it (up to 50).")
             } footer: {
-                Text("After you copy text, the keyboard's top bar shows Paste. What you paste there is kept in the clipboard; pin a clip to save it for later. Saved clips never expire.")
+                Text("Clips stay on this iPhone only. Even when full, the clipboard takes less space than one photo.")
             }
         }
         .navigationTitle("Clipboard")
+    }
+}
+
+/// An icon, a bold word and the rest of the sentence.
+struct TipRow: View {
+    let symbol: String
+    let bold: LocalizedStringKey
+    let text: LocalizedStringKey
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol).font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.accentColor)
+                .frame(width: 30, height: 30)
+                .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.accentColor.opacity(0.14)))
+            (Text(bold).bold() + Text(" ") + Text(text)).font(.subheadline)
+        }
+        .padding(.vertical, 2)
     }
 }
 
@@ -431,8 +476,21 @@ struct NumberTypesView: View {
         NumeralSystem.allCases.filter { !settings.numeralOrder.contains($0) }
     }
 
+    @State private var shownLanguage: KeyboardLanguage?
+
     var body: some View {
         List {
+            Section {
+                NumberRowPicture(settings: settings, language: $shownLanguage)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+                HStack(spacing: 6) {
+                    NumberTip(symbol: "hand.tap.fill", text: "Tap a number to type it")
+                    NumberTip(symbol: "hand.point.up.left.fill", text: "Hold for other styles")
+                    NumberTip(symbol: "textformat.123", text: "Top bar: change all numbers")
+                }
+                .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 8))
+                .listRowBackground(Color.clear)
+            }
             Section {
                 Toggle("Show number row", isOn: $settings.showNumberRow)
             }
@@ -453,8 +511,8 @@ struct NumberTypesView: View {
                 Text("Default digits")
             } footer: {
                 Text(settings.matchLanguage
-                     ? "Each language uses the digits you choose here. The types below are offered on long-press."
-                     : "Off: the first type in the list below is used for every language. Turn on to choose digits for each language.")
+                     ? "Each language uses its own number style."
+                     : "One number style for all languages.")
             }
 
             Section {
@@ -470,8 +528,8 @@ struct NumberTypesView: View {
                 Text("On the keyboard")
             } footer: {
                 Text(settings.matchLanguage
-                     ? "Long-press shows these in this order. Each language's own default comes first."
-                     : "The first one is on the number row. Long-press a digit to get the others, in this order. Drag ≡ to reorder.")
+                     ? "Hold a number to see these styles."
+                     : "The first is on the keyboard. Hold a number to see the rest.")
             }
 
             if !available.isEmpty {
@@ -513,7 +571,95 @@ struct NumberTypesView: View {
             }
             Text(system.sample).font(.callout.monospaced()).foregroundStyle(.secondary)
                 .environment(\.layoutDirection, .leftToRight)
+            Text(loc(system.usage)).font(.caption).foregroundStyle(.secondary)
         }
+    }
+}
+
+/// A short tip under the number-row picture.
+private struct NumberTip: View {
+    let symbol: String
+    let text: LocalizedStringKey
+    var body: some View {
+        VStack(spacing: 4) {
+            Image(systemName: symbol).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.accentColor)
+            Text(text).font(.caption2).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8).padding(.horizontal, 4)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
+    }
+}
+
+/// The keyboard as it will look: the number row in blue above a language's letters, with the
+/// long-press bubble. Follows every option on this page.
+private struct NumberRowPicture: View {
+    let settings: KeyboardSettings
+    @Binding var language: KeyboardLanguage?
+
+    var body: some View {
+        let enabled = settings.enabledLanguages
+        let lang = language.flatMap { enabled.contains($0) ? $0 : nil }
+            ?? (enabled.contains(settings.currentLanguage) ? settings.currentLanguage : enabled.first ?? .english)
+        let system = settings.rowSystem(for: lang)
+        let digits = system.digits
+        let alts = settings.variantSystems(for: lang).prefix(4).map { $0.digits[2] }
+        VStack(spacing: 5) {
+            if enabled.count > 1 {
+                HStack(spacing: 6) {
+                    ForEach(enabled) { l in
+                        Button { language = l } label: {
+                            Text(l.displayName).font(.caption.weight(.semibold))
+                                .padding(.horizontal, 11).padding(.vertical, 5)
+                                .background(Capsule().fill(l == lang ? Color.blue : Color(white: 0.24)))
+                                .foregroundStyle(.white)
+                        }
+                        .buttonStyle(.borderless)
+                    }
+                }
+                .padding(.bottom, 2)
+            }
+            if settings.showNumberRow {
+                HStack(spacing: 3) {
+                    ForEach(Array(alts.enumerated()), id: \.offset) { i, d in
+                        Text(d).font(.system(size: 16, weight: .medium))
+                            .frame(width: 30, height: 30)
+                            .background(RoundedRectangle(cornerRadius: 7).fill(i == 0 ? Color.blue : Color.black.opacity(0.06)))
+                            .foregroundStyle(i == 0 ? Color.white : Color.black)
+                    }
+                }
+                .padding(4)
+                .background(RoundedRectangle(cornerRadius: 10).fill(.white).shadow(color: .black.opacity(0.5), radius: 7, y: 3))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 30)
+            }
+            HStack(spacing: 4) {
+                ForEach(Array(digits.enumerated()), id: \.offset) { i, d in
+                    Text(d).font(.system(size: 15, weight: .semibold))
+                        .frame(maxWidth: .infinity).frame(height: 30)
+                        .background(RoundedRectangle(cornerRadius: 6).fill(
+                            !settings.showNumberRow ? Color(white: 0.17) : i == 2 ? Color.white : Color.blue))
+                        .foregroundStyle(!settings.showNumberRow ? Color(white: 0.35) : i == 2 ? Color.blue : Color.white)
+                }
+            }
+            .environment(\.layoutDirection, .leftToRight)
+            ForEach(Array(lang.rows.prefix(3).enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 4) {
+                    ForEach(Array(row.prefix(10).enumerated()), id: \.offset) { _, c in
+                        Text(c).font(.system(size: 15))
+                            .frame(maxWidth: .infinity).frame(height: 30)
+                            .background(RoundedRectangle(cornerRadius: 6).fill(Color(white: 0.23)))
+                            .foregroundStyle(.white)
+                    }
+                }
+                .environment(\.layoutDirection, lang.isRightToLeft ? .rightToLeft : .leftToRight)
+            }
+            Text(settings.showNumberRow ? "\(lang.displayName): \(system.displayName)" : loc("Number row is off"))
+                .font(.caption.weight(.semibold)).foregroundStyle(.white.opacity(0.85)).padding(.top, 2)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color(white: 0.11)))
+        .accessibilityElement(children: .combine)
     }
 }
 

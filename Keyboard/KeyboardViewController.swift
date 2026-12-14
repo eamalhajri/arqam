@@ -381,13 +381,16 @@ final class KeyboardViewController: UIInputViewController {
     private func keyFeedback(_ kind: KeySpec.Kind) {
         guard hasFullAccess else { return }
         if state.settings.keySound {
-            // The standard iOS keyboard sounds: delete and modifier keys sound slightly different.
+            // The iPhone's own click by default, or a sound from the Sound Pack. Delete, Return and
+            // the modifier keys sound slightly different from letters.
+            let soundKind: KeySounds.Kind
             switch kind {
-            case .backspace: AudioServicesPlaySystemSound(1155)
-            case .shift, .symbols, .symbolPage, .emoji, .globe, .returnKey, .space, .padToggle, .padClose:
-                AudioServicesPlaySystemSound(1156)
-            default: AudioServicesPlaySystemSound(1104)
+            case .backspace: soundKind = .delete
+            case .returnKey: soundKind = .returnKey
+            case .shift, .symbols, .symbolPage, .emoji, .globe, .space, .padToggle, .padClose: soundKind = .modifier
+            default: soundKind = .letter
             }
+            KeySounds.play(KeySounds.current(state.settings), kind: soundKind)
         }
         if state.settings.keyVibration {
             haptic.impactOccurred()

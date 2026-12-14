@@ -138,3 +138,13 @@ Each run uses the GitHub run number as the build number, so uploads never clash.
 * `docs/privacy-policy.html`: the privacy policy, in English and Arabic. Fill in the placeholders and host it with GitHub Pages (see the next file).
 * `docs/APP_STORE_PRIVACY.md`: the exact answers for App Store Connect (App Privacy → "Data Not Collected"), notes for the App Review team, and the guideline 4.4.1 checklist.
 * Put the hosted policy address in `Shared/AppInfo.swift` → `privacyPolicyURL`.
+
+### Fonts (Font Pack)
+Cairo, Tajawal, Noto Kufi Arabic, Reem Kufi, El Messiri, Amiri, Aref Ruqaa, Lalezar and Changa from
+[Google Fonts](https://github.com/google/fonts), under the SIL Open Font License 1.1 (licences in
+`docs/font-licenses/`).
+
+### In-app purchases
+Non-consumable products to create in App Store Connect: `com.elyas.arqam.plus` and
+`com.elyas.arqam.pack.<id>` for patterns, heritage, glow, elegance, colours, gradients, botanical,
+tech, sport, sounds and fonts. TestFlight testers can unlock everything for free from the buy screen.

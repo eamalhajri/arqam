@@ -47,6 +47,19 @@ struct KeyboardSettings: Codable, Equatable {
     /// Light vibration on each key (needs Full Access).
     var keyVibration: Bool = false
 
+    // Paid looks (see Premium.swift)
+    /// A paid theme ("p:<id>") or a custom one ("c:<id>"); nil = the free `theme`.
+    var styleTheme: String? = nil
+    var customThemes: [CustomTheme] = []
+    /// Packs bought (written by the app from the App Store).
+    var ownedPacks: [String] = []
+    /// Arqam Plus: every pack, the theme maker, all sounds and fonts.
+    var plus: Bool = false
+    /// Key sound ("default" = the iPhone's own click).
+    var keySoundID: String = "default"
+    /// Key font ("system" = Apple's font).
+    var keyFontID: String = "system"
+
     // Number pad
     /// Show the number pad by itself in number-only fields (phone, amount, PIN).
     var autoNumberPad: Bool = true
@@ -115,7 +128,7 @@ enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
         case .numberPad:  return loc("Number pad")
         case .numberType: return loc("Number type")
         case .language:   return loc("Language")
-        case .settings:   return loc("Settings")
+        case .settings:   return loc("Quick options")
         case .hideKeyboard: return loc("Hide keyboard")
         }
     }
@@ -128,7 +141,7 @@ enum ToolbarItem: String, Codable, CaseIterable, Identifiable {
         case .numberPad:  return "circle.grid.3x3"
         case .numberType: return "textformat.123"
         case .language:   return "globe"
-        case .settings:   return "gearshape"
+        case .settings:   return "slider.horizontal.3"   // not a gear: the 🙂 key's gear opens the app's Settings
         case .hideKeyboard: return "keyboard.chevron.compact.down"
         }
     }
@@ -235,6 +248,7 @@ extension KeyboardSettings {
         case suggestionsOn, learnWords, historyClearedAt
         case clipboardOn, clipRetention, autoNumberPad, padDigits, toolbarItems
         case autoKeyboardHeight, keyboardSize, theme, keyPressEffect, keySound, keyVibration
+        case styleTheme, customThemes, ownedPacks, plus, keySoundID, keyFontID
         case updatedAt, schemaVersion
     }
 
@@ -271,6 +285,12 @@ extension KeyboardSettings {
         keyPressEffect = value(.keyPressEffect, keyPressEffect)
         keySound = value(.keySound, keySound)
         keyVibration = value(.keyVibration, keyVibration)
+        styleTheme = value(.styleTheme, styleTheme)
+        customThemes = value(.customThemes, customThemes)
+        ownedPacks = value(.ownedPacks, ownedPacks)
+        plus = value(.plus, plus)
+        keySoundID = value(.keySoundID, keySoundID)
+        keyFontID = value(.keyFontID, keyFontID)
         updatedAt = value(.updatedAt, updatedAt)
         schemaVersion = value(.schemaVersion, 1)     // data saved before versioning = version 1
     }

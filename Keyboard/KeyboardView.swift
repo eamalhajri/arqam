@@ -14,13 +14,20 @@ struct KeyboardView: View {
         state.metrics(isPad: UIDevice.current.userInterfaceIdiom == .pad, compactHeight: vSize == .compact)
     }
 
+    /// The chosen look, with the key font for the current language.
+    private var currentPalette: Palette {
+        var p = Palette.make(state.settings, system: systemScheme)
+        p.font = KeyFonts.fontName(state.settings, language: state.language)
+        return p
+    }
+
     var body: some View {
-        let palette = Palette.make(state.settings.theme, system: systemScheme)
+        let palette = currentPalette
         GeometryReader { geo in
             let m = metrics
             panelContent(width: geo.size.width, m: m)
         }
-        .background((palette.background ?? .clear).ignoresSafeArea())
+        .background(KeyboardBackground(palette: palette).ignoresSafeArea())
         .environment(\.palette, palette)
         .colorScheme(forced: palette.scheme)
         .tint(palette.accent)
@@ -37,6 +44,24 @@ struct KeyboardView: View {
             case .settings, .numberTypes, .languages:
                 QuickPanel(state: state, panel: state.panel, perform: perform)
             }
+    }
+}
+
+/// The theme's colour, with its picture (and the picture's dimming) when it has one.
+private struct KeyboardBackground: View {
+    let palette: Palette
+    var body: some View {
+        ZStack {
+            (palette.background ?? .clear)
+            if palette.hasPicture, let img = BackgroundImages.image(for: palette) {
+                GeometryReader { g in
+                    Image(uiImage: img).resizable().scaledToFill()
+                        .frame(width: g.size.width, height: g.size.height).clipped()
+                }
+                if palette.dim > 0 { Color.black.opacity(palette.dim) }
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
 
@@ -66,6 +91,7 @@ private struct KeysLayer: View {
                     }
                 }
                 .frame(width: bar.width, height: bar.height)
+                .background(palette.bar ?? .clear)      // over a picture: a band in the key colour
                 .offset(x: bar.minX, y: bar.minY)
             }
             // Pop-ups go on top of everything (also over the top bar, which the number row's
@@ -145,23 +171,29 @@ struct KeyFace: View, Equatable {
     }
 
     var body: some View {
+        let radius = palette.cornerRadius(height: key.frame.height)
+        let ink = palette.text ?? Color.primary
         ZStack {
             // A darker copy 1pt lower draws the key's bottom edge: much cheaper than .shadow().
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(Color.black.opacity(0.35))
                 .offset(y: 1)
-            RoundedRectangle(cornerRadius: 9, style: .continuous)
+            RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .fill(background)
+            if palette.border {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(ink.opacity(0.3), lineWidth: 1)
+            }
             VStack(spacing: 0) {
                 if let image = key.systemImage {
                     Image(systemName: image).font(.system(size: m.fontSize * 0.8))
                 } else {
                     Text(key.label)
-                        .font(.system(size: m.fontSize * key.fontScale * (isArabic ? 0.92 : 1)))
+                        .font(Self.font(palette.font, size: m.fontSize * key.fontScale * (isArabic ? 0.92 : 1)))
                         .lineLimit(1).minimumScaleFactor(0.4)
                         // Arabic letters hang below the line (ج ع ي س…): lift them so they sit centred.
                         .offset(y: isArabic ? -m.fontSize * key.fontScale * 0.12 : 0)
-                        .foregroundColor(key.kind == .space ? .secondary : .primary)
+                        .foregroundColor(key.kind == .space ? ink.opacity(0.6) : ink)
                         .environment(\.layoutDirection, .leftToRight)
                 }
                 if let caption = key.caption {
@@ -174,10 +206,16 @@ struct KeyFace: View, Equatable {
             .padding(.horizontal, 2)
             .offset(x: swipeOffset)
         }
-        // Return wears the theme's accent colour with a white symbol (as in the theme previews).
-        .foregroundColor(key.kind == .returnKey ? .white : .primary)
+        // Return wears the theme's accent colour with a symbol that stays readable on it.
+        .foregroundColor(key.kind == .returnKey ? palette.returnText : ink)
         .frame(width: max(key.frame.width, 1), height: key.frame.height)
         .clipShape(Rectangle().inset(by: key.kind == .space ? 0 : -20))   // only the space bar clips (swipe)
+    }
+
+    /// The theme's key font (from the Font Pack), or the system font.
+    static func font(_ name: String?, size: CGFloat) -> Font {
+        if let name { return .custom(name, fixedSize: size) }
+        return .system(size: size)
     }
 
     private var isArabic: Bool {
@@ -247,14 +285,14 @@ struct KeyCallout: View {
 
     var body: some View {
         Text(label)
-            .font(.system(size: m.fontSize * 1.25))
+            .font(KeyFace.font(palette.font, size: m.fontSize * 1.25))
             .lineLimit(1).minimumScaleFactor(0.5)
             .environment(\.layoutDirection, .leftToRight)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
+            .background(RoundedRectangle(cornerRadius: palette.shape == .square ? 3 : 9, style: .continuous)
                 .fill(palette.key)
                 .shadow(color: .black.opacity(0.3), radius: 3, x: 0, y: 1))
-            .foregroundColor(.primary)
+            .foregroundColor(palette.text ?? .primary)
             .allowsHitTesting(false)
     }
 }

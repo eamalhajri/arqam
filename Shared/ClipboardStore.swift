@@ -14,7 +14,10 @@ struct ClipItem: Codable, Identifiable, Equatable {
 /// has Full Access) and in local defaults; the newest copy wins on load.
 enum ClipboardStore {
     private static let key = "clipboard.v1"
-    private static let maxRecent = 30
+    /// Fixed rule shown in the app: recent clips last 1 day (20 at most); pinned clips stay (50 at most).
+    private static let maxRecent = 20
+    private static let maxPinned = 50
+    private static let recentLifetime: TimeInterval = 86_400
     /// Longest text kept as a clip (characters).
     static let maxClipLength = 5000
 
@@ -67,13 +70,14 @@ enum ClipboardStore {
         save(load(retention: retention).filter(\.pinned))
     }
 
-    /// Drops expired unpinned clips and keeps at most `maxRecent` unpinned ones.
+    /// Drops recent clips older than a day and keeps at most 20 recent and 50 pinned ones.
+    /// (`retention` is no longer a choice in the app; it stays in the signature for older callers.)
     static func prune(_ items: [ClipItem], retention: ClipRetention) -> [ClipItem] {
         let now = Date()
-        var recentCount = 0
+        var recentCount = 0, pinnedCount = 0
         return items.filter { item in
-            if item.pinned { return true }
-            if let limit = retention.seconds, now.timeIntervalSince(item.date) > limit { return false }
+            if item.pinned { pinnedCount += 1; return pinnedCount <= maxPinned }
+            if now.timeIntervalSince(item.date) > recentLifetime { return false }
             recentCount += 1
             return recentCount <= maxRecent
         }

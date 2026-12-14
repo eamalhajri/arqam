@@ -9,6 +9,81 @@ struct Palette: Equatable {
     /// Forces light or dark text and icons; nil follows the iPhone.
     var scheme: ColorScheme?
 
+    // Paid and custom themes
+    /// Letters on the keys; nil = the normal text colour.
+    var text: Color? = nil
+    /// The Return key's symbol.
+    var returnText: Color = .white
+    /// Band behind the top bar over a picture, so its icons stay readable.
+    var bar: Color? = nil
+    /// Background picture from a paid theme (art-<name>.jpg in the keyboard).
+    var art: String? = nil
+    /// Background picture of a custom theme (file in the App Group folder).
+    var customImage: String? = nil
+    var imageVersion: Double = 0
+    /// Darkens the picture.
+    var dim: Double = 0
+    var shape: KeyShape = .rounded
+    var border: Bool = false
+    /// PostScript name of the key font; nil = the system font.
+    var font: String? = nil
+
+    var hasPicture: Bool { art != nil || customImage != nil }
+
+    /// The look the user chose: a paid theme, a custom theme or a free one.
+    static func make(_ s: KeyboardSettings, system: ColorScheme) -> Palette {
+        if let style = s.styleTheme {
+            if style.hasPrefix("p:"), let t = Premium.themes[String(style.dropFirst(2))], Premium.ownsTheme(t.id, s) {
+                return Palette(premium: t)
+            }
+            if style.hasPrefix("c:"), s.plus, let c = s.customThemes.first(where: { "c:" + $0.id == style }) {
+                return Palette(custom: c)
+            }
+        }
+        return make(s.theme, system: system)
+    }
+
+    init(background: Color?, key: Color, special: Color, accent: Color, scheme: ColorScheme?) {
+        self.background = background; self.key = key; self.special = special
+        self.accent = accent; self.scheme = scheme
+    }
+
+    init(premium t: PremiumTheme) {
+        self.init(background: HexColor.color(t.bg), key: HexColor.color(t.key), special: HexColor.color(t.special),
+                  accent: HexColor.color(t.accent), scheme: HexColor.luminance(t.ink) > 0.5 ? .dark : .light)
+        text = HexColor.color(t.ink)
+        returnText = HexColor.color(t.retInk)
+        bar = t.art != nil ? HexColor.color(t.bar) : nil
+        art = t.art
+        dim = t.dim
+        shape = t.shape
+        border = t.border
+    }
+
+    init(custom c: CustomTheme) {
+        let r = c.resolved
+        self.init(background: HexColor.color(c.background == .color ? c.color : c.baseColor), key: HexColor.color(r.key),
+                  special: HexColor.color(r.special), accent: HexColor.color(c.accent),
+                  scheme: HexColor.luminance(r.ink) > 0.5 ? .dark : .light)
+        text = HexColor.color(r.ink)
+        returnText = HexColor.color(r.retInk)
+        bar = c.background == .color ? nil : HexColor.color(r.bar)
+        customImage = c.imageFile
+        imageVersion = c.savedAt
+        dim = c.dim
+        shape = c.shape
+        border = c.border
+    }
+
+    /// Corner radius of a key of this height.
+    func cornerRadius(height: CGFloat, normal: CGFloat = 9) -> CGFloat {
+        switch shape {
+        case .rounded: return normal
+        case .square:  return min(3, normal)
+        case .pill:    return height / 2
+        }
+    }
+
     static func make(_ theme: KeyboardTheme, system: ColorScheme) -> Palette {
         func rgb(_ hex: UInt32) -> Color {
             Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255,
