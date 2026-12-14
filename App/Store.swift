@@ -37,7 +37,7 @@ final class Store: ObservableObject {
     func start() {
         guard updates == nil else { return }
         updates = Task { [weak self] in
-            for await result in Transaction.updates {
+            for await result in StoreKit.Transaction.updates {
                 if case .verified(let t) = result { await t.finish() }
                 await self?.refresh()
             }
@@ -58,7 +58,7 @@ final class Store: ObservableObject {
 
     func refresh() async {
         var owned = Set<String>()
-        for await result in Transaction.currentEntitlements {
+        for await result in StoreKit.Transaction.currentEntitlements {
             if case .verified(let t) = result, t.revocationDate == nil, let pack = Self.packID(forProduct: t.productID) {
                 owned.insert(pack)
             }

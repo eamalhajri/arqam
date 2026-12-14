@@ -37,8 +37,8 @@ struct ThemeMakerView: View {
                 .pickerStyle(.segmented)
                 backgroundOptions
                 if draft.background != .color {
-                    sliderRow("Blur", value: $draft.blur, range: 0...20, text: "\(Int(draft.blur))")
-                    sliderRow("Dim", value: $draft.dim, range: 0...0.7, text: "\(Int(draft.dim * 100))%")
+                    sliderRow("Blur", value: $draft.blur, range: 0...20, text: blurText)
+                    sliderRow("Dim", value: $draft.dim, range: 0...0.7, text: dimText)
                 }
             } header: {
                 Text("Background")
@@ -46,23 +46,9 @@ struct ThemeMakerView: View {
                 if draft.background == .photo { Text("Your photo stays on this iPhone. Arqam never uploads it.") }
             }
             Section("Keys") {
-                ColorPicker("Key colour", selection: Binding(
-                    get: { HexColor.color(draft.key) },
-                    set: { draft.key = HexColor.string(from: $0); draft.keyAlpha = max(draft.keyAlpha, 0.6) }),
-                    supportsOpacity: false)
-                sliderRow("See-through", value: Binding(get: { 1 - draft.keyAlpha }, set: { draft.keyAlpha = 1 - $0 }),
-                          range: 0...0.4, text: "\(Int((1 - draft.keyAlpha) * 100))%")
-                HStack {
-                    Text("Letters")
-                    Spacer()
-                    Button("Auto") { draft.ink = "auto" }
-                        .buttonStyle(.bordered).buttonBorderShape(.capsule)
-                        .tint(draft.ink == "auto" ? .accentColor : .secondary)
-                    ColorPicker("Letters", selection: Binding(
-                        get: { HexColor.color(draft.resolved.ink) },
-                        set: { draft.ink = HexColor.string(from: $0) }), supportsOpacity: false)
-                        .labelsHidden()
-                }
+                ColorPicker("Key colour", selection: keyColorBinding, supportsOpacity: false)
+                sliderRow("See-through", value: seeThroughBinding, range: 0...0.4, text: seeThroughText)
+                lettersRow
                 ColorPicker("Return key", selection: hexBinding(\.accent), supportsOpacity: false)
                 Toggle("Key borders", isOn: $draft.border)
                 readability
@@ -96,6 +82,39 @@ struct ThemeMakerView: View {
     }
 
     // MARK: Pieces
+
+    private var keyColorBinding: Binding<Color> {
+        Binding(get: { HexColor.color(draft.key) },
+                set: { draft.key = HexColor.string(from: $0); draft.keyAlpha = max(draft.keyAlpha, 0.6) })
+    }
+
+    private var seeThroughBinding: Binding<Double> {
+        Binding(get: { 1 - draft.keyAlpha }, set: { draft.keyAlpha = 1 - $0 })
+    }
+
+    private var blurText: String { String(Int(draft.blur)) }
+    private var dimText: String { String(Int(draft.dim * 100)) + "%" }
+
+    private var seeThroughText: String {
+        let percent = Int((1 - draft.keyAlpha) * 100)
+        return "\(percent)%"
+    }
+
+    private var inkBinding: Binding<Color> {
+        Binding(get: { HexColor.color(draft.resolved.ink) }, set: { draft.ink = HexColor.string(from: $0) })
+    }
+
+    private var lettersRow: some View {
+        let auto = draft.ink == "auto"
+        return HStack {
+            Text("Letters")
+            Spacer()
+            Button("Auto") { draft.ink = "auto" }
+                .buttonStyle(.bordered).buttonBorderShape(.capsule)
+                .tint(auto ? Color.accentColor : Color.secondary)
+            ColorPicker("Letters", selection: inkBinding, supportsOpacity: false).labelsHidden()
+        }
+    }
 
     private var previewThumb: some View {
         KeyboardThumbnail(palette: Palette(custom: draft), scheme: scheme, picture: previewPicture, blur: draft.blur / 3)

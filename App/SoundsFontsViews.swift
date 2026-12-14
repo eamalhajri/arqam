@@ -3,7 +3,7 @@ import SwiftUI
 /// Key sounds: the free iPhone click and the Sound Pack. Tap any sound to hear it.
 struct KeySoundsView: View {
     @Binding var settings: KeyboardSettings
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject var store: Store
     @State private var buy: BuyFocus?
 
     private var owned: Bool { Premium.owns(Premium.soundPack.id, settings) }
@@ -70,7 +70,7 @@ struct KeySoundsView: View {
 /// Key fonts: the letters on the keys. Tap any font to try it on the keys at the top.
 struct KeyFontsView: View {
     @Binding var settings: KeyboardSettings
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject var store: Store
     @State private var trying: String?
     @State private var buy: BuyFocus?
 
@@ -191,7 +191,7 @@ struct PackOffer: View {
     let pack: StorePack
     let symbol: String
     let onBuy: () -> Void
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject var store: Store
 
     var body: some View {
         HStack(spacing: 12) {

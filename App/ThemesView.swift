@@ -83,7 +83,7 @@ enum BuyFocus: Identifiable {
 /// Themes: tabs for each group, sideways rows on "All", a grid for one group.
 struct ThemesView: View {
     @Binding var settings: KeyboardSettings
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject var store: Store
     @Environment(\.colorScheme) private var scheme
     @State private var tab = "all"
     @State private var buy: BuyFocus?
@@ -355,7 +355,7 @@ private struct PackBanner: View {
     let pack: StorePack
     let settings: KeyboardSettings
     let onBuy: () -> Void
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject var store: Store
 
     var body: some View {
         HStack(spacing: 10) {
@@ -384,7 +384,7 @@ struct BuySheet: View {
     let focus: BuyFocus
     @Binding var settings: KeyboardSettings
     var onDone: (Bool) -> Void = { _ in }
-    @EnvironmentObject private var store: Store
+    @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
     @AppStorage("betaUnlockAll") private var betaUnlock = false
     var makerPreview: AnyView? = nil
@@ -402,13 +402,8 @@ struct BuySheet: View {
                 VStack(spacing: 14) {
                     Text(subtitle).font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     preview
-                    if let pack {
-                        option(title: loc(pack.name), detail: packDetail(pack),
-                               price: store.price(pack.id, fallback: pack.price), best: false) { purchase(pack.id) }
-                    }
-                    option(title: "Arqam Plus",
-                           detail: "\(Premium.themeCount) \(loc("themes")), \(loc("the theme maker, all key sounds and fonts, and future packs"))",
-                           price: store.plusPrice, best: true) { purchase(Premium.plusID) }
+                    if let pack { packOption(pack) }
+                    plusOption
                     Text("One payment through Apple. No subscription. Works on all your devices.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button("Restore purchases") { Task { await store.restore() } }.font(.subheadline)
@@ -436,6 +431,17 @@ struct BuySheet: View {
                 Button("OK", role: .cancel) {}
             }
         }
+    }
+
+    private func packOption(_ pack: StorePack) -> some View {
+        let price = store.price(pack.id, fallback: pack.price)
+        return option(title: loc(pack.name), detail: packDetail(pack), price: price, best: false) { purchase(pack.id) }
+    }
+
+    private var plusOption: some View {
+        let detail = String(Premium.themeCount) + " " + loc("themes") + ", "
+            + loc("the theme maker, all key sounds and fonts, and future packs")
+        return option(title: "Arqam Plus", detail: detail, price: store.plusPrice, best: true) { purchase(Premium.plusID) }
     }
 
     private var subtitle: String {
