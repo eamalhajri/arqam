@@ -67,12 +67,13 @@ final class Store: ObservableObject {
         ready = true
     }
 
-    /// The App Store price in the user's currency, or the planned price until it loads.
-    func price(_ pack: String, fallback: String) -> String {
-        products[Self.productID(pack)]?.displayPrice ?? fallback
+    /// The App Store price in the user's own currency and format (from their App Store country),
+    /// or "…" until it has loaded.
+    func price(_ pack: String, fallback: String = "") -> String {
+        products[Self.productID(pack)]?.displayPrice ?? "…"
     }
 
-    var plusPrice: String { price(Premium.plusID, fallback: "3.500 OMR") }
+    var plusPrice: String { price(Premium.plusID) }
 
     @discardableResult
     func buy(_ pack: String) async -> Bool {

@@ -46,6 +46,8 @@ struct KeyboardSettings: Codable, Equatable {
     var keySound: Bool = false
     /// Light vibration on each key (needs Full Access).
     var keyVibration: Bool = false
+    /// How many rows of emoji the emoji panel shows (4 to 7; more rows = smaller emoji).
+    var emojiRows: Int = 4
 
     // Paid looks (see Premium.swift)
     /// A paid theme ("p:<id>") or a custom one ("c:<id>"); nil = the free `theme`.
@@ -109,6 +111,7 @@ struct KeyboardSettings: Codable, Equatable {
         if !s.enabledLanguages.contains(s.currentLanguage) {
             s.currentLanguage = s.enabledLanguages[0]
         }
+        s.emojiRows = min(max(s.emojiRows, 4), 7)
         return s
     }
 }
@@ -248,7 +251,7 @@ extension KeyboardSettings {
         case suggestionsOn, learnWords, historyClearedAt
         case clipboardOn, clipRetention, autoNumberPad, padDigits, toolbarItems
         case autoKeyboardHeight, keyboardSize, theme, keyPressEffect, keySound, keyVibration
-        case styleTheme, customThemes, ownedPacks, plus, keySoundID, keyFontID
+        case styleTheme, customThemes, ownedPacks, plus, keySoundID, keyFontID, emojiRows
         case updatedAt, schemaVersion
     }
 
@@ -291,6 +294,7 @@ extension KeyboardSettings {
         plus = value(.plus, plus)
         keySoundID = value(.keySoundID, keySoundID)
         keyFontID = value(.keyFontID, keyFontID)
+        emojiRows = value(.emojiRows, emojiRows)
         updatedAt = value(.updatedAt, updatedAt)
         schemaVersion = value(.schemaVersion, 1)     // data saved before versioning = version 1
     }

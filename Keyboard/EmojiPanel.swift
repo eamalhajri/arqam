@@ -73,9 +73,15 @@ struct EmojiPanel: View {
             }
             .padding(.horizontal, 8).padding(.top, 6).padding(.bottom, 4)
 
-            EmojiGrid(sections: sections, cell: m.keyHeight, visible: $visible, jump: jump) { e in
-                perform(.insert(e))
-                state.noteEmoji(e)
+            // The grid shows exactly the number of rows chosen in the app (4–7): the cells are sized
+            // to fit them in the space available.
+            GeometryReader { g in
+                let rows = CGFloat(min(max(state.settings.emojiRows, 4), 7))
+                let cell = max(24, (g.size.height / rows).rounded(.down))
+                EmojiGrid(sections: sections, cell: cell, visible: $visible, jump: jump) { e in
+                    perform(.insert(e))
+                    state.noteEmoji(e)
+                }
             }
             .frame(maxHeight: .infinity)
 

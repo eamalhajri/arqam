@@ -3162,6 +3162,35 @@
         }
       }
     },
+    "Emoji rows": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "صفوف الإيموجي"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filas de emoji"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rangées d’emoji"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Emoji-Reihen"
+          }
+        }
+      }
+    },
     "English and most languages worldwide": {
       "extractionState": "manual",
       "localizations": {
@@ -4376,6 +4405,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Wabe"
+          }
+        }
+      }
+    },
+    "How many rows of emoji the emoji panel shows. More rows make the emoji smaller.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عدد صفوف الإيموجي في لوحة الإيموجي. كلما زادت الصفوف صغُر حجم الإيموجي."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuántas filas de emoji muestra el panel. Más filas hacen los emoji más pequeños."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nombre de rangées d’emoji affichées. Plus de rangées rendent les emoji plus petits."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie viele Emoji-Reihen das Emoji-Feld zeigt. Mehr Reihen machen die Emoji kleiner."
           }
         }
       }
@@ -9803,6 +9861,35 @@
         }
       }
     },
+    "Tap a sound below, then type on these keys to hear it. Any sound can be tried before buying.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختر صوتًا من الأسفل ثم اكتب على هذه المفاتيح لسماعه. يمكنك تجربة أي صوت قبل الشراء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toca un sonido abajo y escribe en estas teclas para oírlo. Puedes probar cualquier sonido antes de comprar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Touchez un son ci-dessous puis tapez sur ces touches pour l’entendre. Chaque son peut être essayé avant l’achat."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe unten auf einen Klang und dann auf diese Tasten, um ihn zu hören. Jeder Klang kann vor dem Kauf ausprobiert werden."
+          }
+        }
+      }
+    },
     "Tap here and switch to Arqam with 🌐": {
       "extractionState": "manual",
       "localizations": {
@@ -10592,7 +10679,7 @@
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "جرّبها"
+            "value": "جرّبه"
           }
         },
         "es": {
@@ -10843,6 +10930,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Eintrag zum Sichern eingeben (Adresse, Telefon …)"
+          }
+        }
+      }
+    },
+    "Type here to hear the sound": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اكتب هنا لسماع الصوت"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe aquí para oír el sonido"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tapez ici pour entendre le son"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier tippen, um den Klang zu hören"
           }
         }
       }
@@ -12003,6 +12119,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Klänge"
+          }
+        }
+      }
+    },
+    "space": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مسافة"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "espacio"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "espace"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leertaste"
           }
         }
       }

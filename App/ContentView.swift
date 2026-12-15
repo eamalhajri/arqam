@@ -159,6 +159,17 @@ struct TypingView: View {
             } footer: {
                 Text("Vibration needs Full Access. Key sounds are in the Key sounds card.")
             }
+            Section {
+                Stepper(value: $settings.emojiRows, in: 4...7) {
+                    HStack {
+                        Text("Emoji rows")
+                        Spacer()
+                        Text("\(settings.emojiRows)").foregroundStyle(.secondary).monospacedDigit()
+                    }
+                }
+            } footer: {
+                Text("How many rows of emoji the emoji panel shows. More rows make the emoji smaller.")
+            }
         }
         .navigationTitle("Typing")
     }
@@ -198,7 +209,6 @@ struct ClipboardSettingsView: View {
             }
             Section {
                 TipRow(symbol: "doc.on.clipboard", bold: "Copy", text: "any text, and Paste appears in the top bar of the keyboard.")
-                TipRow(symbol: "clock", bold: "Recent clips", text: "are cleared after 1 day, and only the last 20 are kept.")
                 TipRow(symbol: "pin.fill", bold: "Pin", text: "a clip to keep it until you delete it (up to 50).")
             } footer: {
                 Text("Clips stay on this iPhone only. Even when full, the clipboard takes less space than one photo.")

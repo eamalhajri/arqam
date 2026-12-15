@@ -5,11 +5,21 @@ struct KeySoundsView: View {
     @Binding var settings: KeyboardSettings
     @EnvironmentObject var store: Store
     @State private var buy: BuyFocus?
+    /// The sound being tried on the test keys (any sound, also before buying).
+    @State private var trying: String?
 
     private var owned: Bool { Premium.owns(Premium.soundPack.id, settings) }
 
     var body: some View {
         List {
+            Section {
+                SoundTestKeys(soundID: trying ?? KeySounds.current(settings))
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
+            } header: {
+                Text("Try it")
+            } footer: {
+                Text("Tap a sound below, then type on these keys to hear it. Any sound can be tried before buying.")
+            }
             if !owned {
                 Section { PackOffer(pack: Premium.soundPack, symbol: "speaker.wave.2.fill") { buy = .pack(Premium.soundPack.id, preview: nil) } }
             }
@@ -32,6 +42,7 @@ struct KeySoundsView: View {
     private func row(_ s: KeySounds.Sound) -> some View {
         let usable = s.isFree || owned
         let selected = settings.keySound && KeySounds.current(settings) == s.id
+        let tried = (trying ?? KeySounds.current(settings)) == s.id
         return HStack(spacing: 12) {
             Image(systemName: s.symbol).font(.system(size: 17, weight: .semibold))
                 .frame(width: 36, height: 36)
@@ -44,6 +55,8 @@ struct KeySoundsView: View {
             Spacer()
             if selected {
                 Image(systemName: "checkmark").font(.headline).foregroundStyle(Color.accentColor)
+            } else if tried {
+                Image(systemName: "keyboard").font(.subheadline).foregroundStyle(Color.accentColor)
             } else {
                 HStack(spacing: 4) {
                     if !usable { Image(systemName: "lock.fill").font(.caption) }
@@ -60,10 +73,55 @@ struct KeySoundsView: View {
         KeySounds.play(s.id, kind: .letter)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.14) { KeySounds.play(s.id, kind: .letter) }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { KeySounds.play(s.id, kind: .modifier) }
+        trying = s.id
         if s.isFree || owned {
             settings.keySoundID = s.id
             settings.keySound = true
         }
+    }
+}
+
+/// A small keyboard that plays a sound on every key, to try it before choosing or buying.
+private struct SoundTestKeys: View {
+    let soundID: String
+    @State private var typed = ""
+
+    private static let rows = ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"]
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text(typed.isEmpty ? loc("Type here to hear the sound") : typed)
+                .font(.callout).lineLimit(1).truncationMode(.head)
+                .foregroundStyle(typed.isEmpty ? Color.white.opacity(0.45) : .white)
+                .frame(maxWidth: .infinity, minHeight: 34, alignment: .leading)
+                .padding(.horizontal, 10)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.black))
+            ForEach(Self.rows, id: \.self) { row in
+                HStack(spacing: 4) {
+                    ForEach(Array(row), id: \.self) { ch in key(String(ch), kind: .letter) { typed.append(ch) } }
+                }
+            }
+            HStack(spacing: 4) {
+                key("⌫", kind: .delete, width: 52) { if !typed.isEmpty { typed.removeLast() } }
+                key(loc("space"), kind: .modifier) { typed.append(" ") }
+                key("⏎", kind: .returnKey, width: 52) { typed = "" }
+            }
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(white: 0.17)))
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private func key(_ label: String, kind: KeySounds.Kind, width: CGFloat? = nil, action: @escaping () -> Void) -> some View {
+        Button {
+            KeySounds.play(soundID, kind: kind)
+            action()
+        } label: {
+            Text(label).font(.system(size: 16, weight: .medium)).foregroundStyle(.white)
+                .frame(maxWidth: width == nil ? .infinity : width).frame(height: 38)
+                .background(RoundedRectangle(cornerRadius: 6, style: .continuous).fill(Color(white: 0.33)))
+        }
+        .buttonStyle(.plain)
     }
 }
 
