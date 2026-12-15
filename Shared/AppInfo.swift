@@ -2,8 +2,8 @@ import Foundation
 
 enum AppInfo {
     /// Public privacy-policy page (App Store Connect needs one for keyboards).
-    /// docs/privacy-policy.html, served by GitHub Pages from the gh-pages branch.
-    static let privacyPolicyURL = URL(string: "https://eamalhajri.github.io/arqam/privacy-policy.html")!
+    /// docs/privacy-policy.html, served by GitHub Pages from the public repo eamalhajri/arqam-privacy.
+    static let privacyPolicyURL = URL(string: "https://eamalhajri.github.io/arqam-privacy/")!
 }
 
 /// Lets the app show whether the keyboard has Full Access.
