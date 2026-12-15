@@ -610,6 +610,35 @@
         }
       }
     },
+    "Arqam collects no data. Everything it learns or saves stays on your iPhone. The keyboard never connects to the internet; the app only contacts Apple's App Store for purchases.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يجمع «أرقام» أي بيانات. كل ما يتعلّمه أو يحفظه يبقى على جهازك. لوحة المفاتيح لا تتصل بالإنترنت أبدًا، والتطبيق يتصل فقط بمتجر آبل عند الشراء."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arqam no recopila datos. Todo lo que aprende o guarda se queda en tu iPhone. El teclado nunca se conecta a internet; la app solo contacta con el App Store de Apple para las compras."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arqam ne collecte aucune donnée. Tout ce qu’il apprend ou enregistre reste sur votre iPhone. Le clavier ne se connecte jamais à internet ; l’app contacte seulement l’App Store d’Apple pour les achats."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arqam sammelt keine Daten. Alles, was es lernt oder speichert, bleibt auf deinem iPhone. Die Tastatur verbindet sich nie mit dem Internet; die App kontaktiert nur den App Store von Apple für Käufe."
+          }
+        }
+      }
+    },
     "Arqam is on": {
       "extractionState": "manual",
       "localizations": {
@@ -7450,6 +7479,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Foto"
+          }
+        }
+      }
+    },
+    "Photos you use in your own themes": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الصور التي تستخدمها في ثيماتك"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos que usas en tus propios temas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photos utilisées dans vos thèmes"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fotos in deinen eigenen Designs"
           }
         }
       }

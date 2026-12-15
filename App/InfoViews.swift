@@ -60,7 +60,7 @@ struct PrivacyView: View {
     var body: some View {
         List {
             Section {
-                Text("Arqam collects no data. Everything it learns or saves stays on your iPhone, and it never connects to the internet.")
+                Text("Arqam collects no data. Everything it learns or saves stays on your iPhone. The keyboard never connects to the internet; the app only contacts Apple's App Store for purchases.")
                     .font(.headline)
                     .padding(.vertical, 4)
             }
@@ -69,6 +69,7 @@ struct PrivacyView: View {
                 Label("Word counts for suggestions (not your sentences)", systemImage: "text.word.spacing")
                 Label("Clipboard items you copy or save", systemImage: "doc.on.clipboard")
                 Label("Your most used emoji", systemImage: "face.smiling")
+                Label("Photos you use in your own themes", systemImage: "photo")
             }
             Section("You're in control") {
                 Label("Turn off suggestions or learning at any time", systemImage: "switch.2")
