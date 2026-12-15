@@ -46,7 +46,7 @@ struct KeyboardSettings: Codable, Equatable {
     var keySound: Bool = false
     /// Light vibration on each key (needs Full Access).
     var keyVibration: Bool = false
-    /// How many rows of emoji the emoji panel shows (4 to 7; more rows = smaller emoji).
+    /// How many rows of emoji the emoji panel shows (3 to 7; more rows = smaller emoji).
     var emojiRows: Int = 4
 
     // Paid looks (see Premium.swift)
@@ -111,7 +111,7 @@ struct KeyboardSettings: Codable, Equatable {
         if !s.enabledLanguages.contains(s.currentLanguage) {
             s.currentLanguage = s.enabledLanguages[0]
         }
-        s.emojiRows = min(max(s.emojiRows, 4), 7)
+        s.emojiRows = min(max(s.emojiRows, 3), 7)
         return s
     }
 }

@@ -160,18 +160,56 @@ struct TypingView: View {
                 Text("Vibration needs Full Access. Key sounds are in the Key sounds card.")
             }
             Section {
-                Stepper(value: $settings.emojiRows, in: 4...7) {
+                Stepper(value: $settings.emojiRows, in: 3...7) {
                     HStack {
                         Text("Emoji rows")
                         Spacer()
                         Text("\(settings.emojiRows)").foregroundStyle(.secondary).monospacedDigit()
                     }
                 }
+                EmojiRowsPreview(rows: settings.emojiRows)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 8, bottom: 8, trailing: 8))
             } footer: {
                 Text("How many rows of emoji the emoji panel shows. More rows make the emoji smaller.")
             }
         }
         .navigationTitle("Typing")
+    }
+}
+
+/// The emoji panel at the chosen number of rows, the same height as on the keyboard. Swipe
+/// sideways and tap emoji to try it.
+private struct EmojiRowsPreview: View {
+    let rows: Int
+    @State private var typed = ""
+    private static let emoji = Array("😀😃😄😁😆😅🤣😂🙂🙃🫠😉😊😇🥰😍🤩😘😗☺️😚😙🥲😋😛😜🤪😝🤑🤗🤭🫢🫣🤫🤔🫡🤐🤨😐😑😶🫥😏😒🙄😬🤥😌😔😪🤤😴😷🤒🤕🤢🤮🤧🥵🥶🥴😵🤯🤠🥳🥸😎🤓🧐😕🫤😟🙁☹️😮😯😲😳🥺🥹😦😧😨😰😥😢😭😱😖😣😞😓😩😫🥱😤😡😠🤬❤️🧡💛💚💙💜🖤🤍🤎💔👍👎👏🙌🤝🙏💪🎉✨🔥⭐️🌙☀️🌹🌸☕️🍵🎁").map(String.init)
+
+    var body: some View {
+        let height: CGFloat = 200
+        let cell = max(24, (height / CGFloat(rows)).rounded(.down))
+        VStack(spacing: 6) {
+            Text(typed.isEmpty ? loc("Tap emoji to try") : typed)
+                .font(.callout).lineLimit(1).truncationMode(.head)
+                .foregroundStyle(typed.isEmpty ? Color.white.opacity(0.45) : .white)
+                .frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+                .padding(.horizontal, 10)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(Color.black))
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHGrid(rows: Array(repeating: GridItem(.fixed(cell), spacing: 0), count: rows), spacing: 0) {
+                    ForEach(Array(Self.emoji.enumerated()), id: \.offset) { _, e in
+                        Button { typed = String((typed + e).suffix(24)) } label: {
+                            Text(e).font(.system(size: cell * 0.72)).frame(width: cell + 2, height: cell)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .frame(height: cell * CGFloat(rows))
+            .animation(.snappy, value: rows)
+        }
+        .padding(8)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(white: 0.17)))
+        .environment(\.colorScheme, .dark)
     }
 }
 
