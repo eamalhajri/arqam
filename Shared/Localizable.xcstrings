@@ -6787,6 +6787,35 @@
         }
       }
     },
+    "Off: the type you pick is used for every language.": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متوقف: النوع الذي تختاره يُستخدم لكل اللغات."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desactivado: el tipo que elijas se usa en todos los idiomas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Désactivé : le type choisi vaut pour toutes les langues."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aus: Die gewählte Art gilt für alle Sprachen."
+          }
+        }
+      }
+    },
     "Olive": {
       "extractionState": "manual",
       "localizations": {
@@ -6928,6 +6957,35 @@
           "stringUnit": {
             "state": "translated",
             "value": "Auf der Tastatur"
+          }
+        }
+      }
+    },
+    "On: the type you pick is for this language only:": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مفعّل: النوع الذي تختاره لهذه اللغة فقط:"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activado: el tipo que elijas es solo para este idioma:"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activé : le type choisi ne vaut que pour cette langue :"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An: Die gewählte Art gilt nur für diese Sprache:"
           }
         }
       }

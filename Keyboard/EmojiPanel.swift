@@ -414,6 +414,13 @@ struct QuickPanel: View {
     @ViewBuilder private var content: some View {
         switch panel {
         case .numberTypes:
+            // The switch sits with the choice it changes, and the line under it says what a pick does.
+            Toggle("Match digits to language", isOn: Binding(get: { state.settings.matchLanguage },
+                                                            set: { state.setMatchLanguage($0) }))
+                .padding(.horizontal, 14).padding(.vertical, 6)
+            note(state.settings.matchLanguage
+                 ? loc("On: the type you pick is for this language only:") + " " + state.language.displayName
+                 : loc("Off: the type you pick is used for every language."))
             ForEach(state.settings.numeralOrder) { system in
                 rowButton(system.displayName, detail: system.keyLabel, checked: system == state.rowSystem) {
                     state.setRowSystem(system)
@@ -430,9 +437,6 @@ struct QuickPanel: View {
         default:
             Toggle("Number row", isOn: Binding(get: { state.settings.showNumberRow },
                                                set: { _ in state.toggleNumberRow() }))
-                .padding(.horizontal, 14).padding(.vertical, 6)
-            Toggle("Match digits to language", isOn: Binding(get: { state.settings.matchLanguage },
-                                                            set: { state.setMatchLanguage($0) }))
                 .padding(.horizontal, 14).padding(.vertical, 6)
             Toggle("Word suggestions", isOn: Binding(get: { state.settings.suggestionsOn },
                                                     set: { state.setSuggestionsOn($0) }))
