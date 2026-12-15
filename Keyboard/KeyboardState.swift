@@ -105,6 +105,16 @@ final class KeyboardState: ObservableObject {
         prepareLook()
     }
 
+    /// Re-reads the settings if they were changed elsewhere (the app). Returns true if they changed.
+    @discardableResult
+    func reloadIfChanged() -> Bool {
+        let fresh = SettingsStore.load()
+        guard fresh != settings else { return false }
+        settings = fresh
+        prepareLook()
+        return true
+    }
+
     /// Bumped when a theme picture or key font becomes ready, so the keyboard redraws once.
     @Published private(set) var lookVersion = 0
     private static let lookQueue = DispatchQueue(label: "arqam.look", qos: .userInitiated)

@@ -349,6 +349,29 @@ enum SettingsStore {
             group?.set(data, forKey: key)
             UserDefaults.standard.set(data, forKey: key)
         }
+        SettingsSignal.post()
         return s
+    }
+}
+
+/// Tells the keyboard, wherever it is open, that the settings changed (a Darwin notification:
+/// no data is sent, the keyboard just re-reads its settings).
+enum SettingsSignal {
+    private static let name = "com.elyas.arqam.settings-changed" as CFString
+    private static var handler: (() -> Void)?
+
+    static func post() {
+        CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(),
+                                             CFNotificationName(name), nil, nil, true)
+    }
+
+    /// Calls `onChange` on the main thread after any save (in the app or the keyboard).
+    static func observe(_ onChange: @escaping () -> Void) {
+        let first = handler == nil
+        handler = onChange
+        guard first else { return }
+        CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(), nil, { _, _, _, _, _ in
+            DispatchQueue.main.async { SettingsSignal.handler?() }
+        }, name, nil, .deliverImmediately)
     }
 }

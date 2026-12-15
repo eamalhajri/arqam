@@ -46,6 +46,11 @@ final class KeyboardViewController: UIInputViewController {
         state.onKeyDown = { [weak self] kind in self?.keyFeedback(kind) }
         hostObserver = NotificationCenter.default.addObserver(forName: .NSExtensionHostWillResignActive, object: nil,
                                                               queue: .main) { [weak self] _ in self?.hostLeaving = true }
+        // Back in an app after changing settings in Arqam (e.g. number row off): the keyboard may
+        // still be loaded from before, so re-read the settings and resize right away.
+        activeObserver = NotificationCenter.default.addObserver(forName: .NSExtensionHostDidBecomeActive, object: nil,
+                                                                queue: .main) { [weak self] _ in self?.settingsMayHaveChanged() }
+        SettingsSignal.observe { [weak self] in self?.settingsMayHaveChanged() }
 
         let height = view.heightAnchor.constraint(equalToConstant: 260)
         height.priority = UILayoutPriority(999)
@@ -55,6 +60,13 @@ final class KeyboardViewController: UIInputViewController {
 
     deinit {
         if let hostObserver { NotificationCenter.default.removeObserver(hostObserver) }
+        if let activeObserver { NotificationCenter.default.removeObserver(activeObserver) }
+    }
+
+    private var activeObserver: NSObjectProtocol?
+
+    private func settingsMayHaveChanged() {
+        if state.reloadIfChanged() { updateHeight() }
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -470,6 +482,9 @@ final class KeyboardViewController: UIInputViewController {
         let m = state.metrics(isPad: traitCollection.userInterfaceIdiom == .pad,
                               compactHeight: traitCollection.verticalSizeClass == .compact)
         // Panels (emoji, settings, clipboard) keep the keyboard's height so the app doesn't jump.
-        heightConstraint?.constant = KeyboardLayout.height(for: state, m: m)
+        let h = KeyboardLayout.height(for: state, m: m)
+        guard heightConstraint?.constant != h else { return }
+        heightConstraint?.constant = h
+        view.setNeedsLayout()
     }
 }
