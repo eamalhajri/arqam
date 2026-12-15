@@ -27,10 +27,20 @@ struct KeyboardView: View {
             let m = metrics
             panelContent(width: geo.size.width, m: m)
         }
-        .background(KeyboardBackground(palette: palette).ignoresSafeArea())
+        .background(background(palette))
         .environment(\.palette, palette)
         .colorScheme(forced: palette.scheme)
         .tint(palette.accent)
+    }
+
+    /// Exactly as before for themes without a picture (a plain colour); the picture layer is only
+    /// added for themes that have one.
+    @ViewBuilder private func background(_ palette: Palette) -> some View {
+        if palette.hasPicture {
+            KeyboardBackground(palette: palette).ignoresSafeArea()
+        } else {
+            (palette.background ?? .clear).ignoresSafeArea()
+        }
     }
 
     @ViewBuilder private func panelContent(width: CGFloat, m: KeyboardMetrics) -> some View {
@@ -61,7 +71,6 @@ private struct KeyboardBackground: View {
                 if palette.dim > 0 { Color.black.opacity(palette.dim) }
             }
         }
-        .allowsHitTesting(false)
     }
 }
 
@@ -91,7 +100,7 @@ private struct KeysLayer: View {
                     }
                 }
                 .frame(width: bar.width, height: bar.height)
-                .background(palette.bar ?? .clear)      // over a picture: a band in the key colour
+                .background(palette.bar)      // over a picture only: a band in the key colour
                 .offset(x: bar.minX, y: bar.minY)
             }
             // Pop-ups go on top of everything (also over the top bar, which the number row's
