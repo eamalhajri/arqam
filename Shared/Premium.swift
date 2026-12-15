@@ -186,24 +186,47 @@ enum AssetBundle {
     }
 }
 
-/// Keeps only the background picture in use in memory.
+/// Keeps only the background picture in use in memory. Drawing never loads anything: it only
+/// reads a picture that `preload` has already read and decoded in the background.
 enum BackgroundImages {
+    private static let lock = NSLock()
     private static var cached: (name: String, image: UIImage)?
 
+    private static func key(art: String?, custom: String?, version: Double) -> (String, URL?)? {
+        if let art { return ("art:" + art, AssetBundle.artURL(art)) }
+        if let custom { return ("custom:\(custom)\(version)", AssetBundle.groupFolder?.appendingPathComponent(custom)) }
+        return nil
+    }
+
+    /// The decoded picture for this palette, if it is ready.
     static func image(for palette: Palette) -> UIImage? {
-        let name: String
-        let url: URL?
-        if let art = palette.art {
-            name = "art:" + art; url = AssetBundle.artURL(art)
-        } else if let file = palette.customImage {
-            name = "custom:" + file + "\(palette.imageVersion)"; url = AssetBundle.groupFolder?.appendingPathComponent(file)
-        } else {
-            return nil
+        guard let (name, _) = key(art: palette.art, custom: palette.customImage, version: palette.imageVersion) else { return nil }
+        lock.lock(); defer { lock.unlock() }
+        return cached?.name == name ? cached?.image : nil
+    }
+
+    /// Reads and decodes the chosen theme's picture (call off the main thread). Returns true if a
+    /// new picture became ready.
+    @discardableResult
+    static func preload(_ s: KeyboardSettings) -> Bool {
+        var art: String?, custom: String?, version = 0.0
+        if let style = s.styleTheme {
+            if style.hasPrefix("p:"), let t = Premium.themes[String(style.dropFirst(2))], Premium.ownsTheme(t.id, s) {
+                art = t.art
+            } else if style.hasPrefix("c:"), s.plus, let c = s.customThemes.first(where: { "c:" + $0.id == style }) {
+                custom = c.imageFile; version = c.savedAt
+            }
         }
-        if let c = cached, c.name == name { return c.image }
-        guard let url, let img = UIImage(contentsOfFile: url.path) else { return nil }
-        cached = (name, img)
-        return img
+        guard let (name, url) = key(art: art, custom: custom, version: version) else {
+            lock.lock(); cached = nil; lock.unlock()     // no picture: free the memory
+            return false
+        }
+        lock.lock(); let have = cached?.name == name; lock.unlock()
+        if have { return false }
+        guard let url, let raw = UIImage(contentsOfFile: url.path) else { return false }
+        let img = raw.preparingForDisplay() ?? raw
+        lock.lock(); cached = (name, img); lock.unlock()
+        return true
     }
 }
 

@@ -27,18 +27,34 @@ enum KeySounds {
         Sound(id: "retro", name: "Retro Arcade", detail: "8-bit game blips", symbol: "gamecontroller.fill"),
     ]
 
+    private static let lock = NSLock()
     private static var loaded: [String: SystemSoundID] = [:]
+    private static let queue = DispatchQueue(label: "arqam.sounds", qos: .userInitiated)
 
-    /// Plays `id` for a key of this kind. "default" plays the iPhone's own keyboard clicks.
-    static func play(_ id: String, kind: Kind) {
-        guard id != "default" else {
-            switch kind {
-            case .delete: AudioServicesPlaySystemSound(1155)
-            case .modifier, .returnKey: AudioServicesPlaySystemSound(1156)
-            case .letter: AudioServicesPlaySystemSound(1104)
+    private static func files(_ id: String) -> [String] {
+        let variants = id == "marimba" ? ["key0", "key1", "key2", "key3", "key4", "big", "del", "ret"] : ["key", "big", "del", "ret"]
+        return variants.map { "snd-\(id)-\($0)" }
+    }
+
+    /// Prepares a sound's files in the background (once).
+    static func preload(_ id: String) {
+        guard id != "default" else { return }
+        queue.async {
+            for name in files(id) {
+                lock.lock(); let have = loaded[name] != nil; lock.unlock()
+                if have { continue }
+                guard let url = AssetBundle.keyboard.url(forResource: name, withExtension: "wav") else { continue }
+                var sid: SystemSoundID = 0
+                if AudioServicesCreateSystemSoundID(url as CFURL, &sid) == noErr {
+                    lock.lock(); loaded[name] = sid; lock.unlock()
+                }
             }
-            return
         }
+    }
+
+    /// Plays `id` for a key of this kind. "default" plays the iPhone's own keyboard clicks; a pack
+    /// sound that is not ready yet plays the iPhone click too (never waits).
+    static func play(_ id: String, kind: Kind) {
         let variant: String
         switch kind {
         case .letter: variant = id == "marimba" ? "key\(Int.random(in: 0...4))" : "key"
@@ -46,13 +62,15 @@ enum KeySounds {
         case .delete: variant = "del"
         case .returnKey: variant = "ret"
         }
-        let name = "snd-\(id)-\(variant)"
-        if let sid = loaded[name] { AudioServicesPlaySystemSound(sid); return }
-        guard let url = AssetBundle.keyboard.url(forResource: name, withExtension: "wav") else { return }
-        var sid: SystemSoundID = 0
-        if AudioServicesCreateSystemSoundID(url as CFURL, &sid) == noErr {
-            loaded[name] = sid
-            AudioServicesPlaySystemSound(sid)
+        if id != "default" {
+            lock.lock(); let sid = loaded["snd-\(id)-\(variant)"]; lock.unlock()
+            if let sid { AudioServicesPlaySystemSound(sid); return }
+            preload(id)
+        }
+        switch kind {
+        case .delete: AudioServicesPlaySystemSound(1155)
+        case .modifier, .returnKey: AudioServicesPlaySystemSound(1156)
+        case .letter: AudioServicesPlaySystemSound(1104)
         }
     }
 

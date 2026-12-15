@@ -73,6 +73,8 @@ struct KeyFontsView: View {
     @EnvironmentObject var store: Store
     @State private var trying: String?
     @State private var buy: BuyFocus?
+    /// Fonts are registered once in the background; cards use the system font until then.
+    @State private var fontsReady = false
 
     private var owned: Bool { Premium.owns(Premium.fontPack.id, settings) }
     private var current: String { owned || settings.keyFontID == "system" ? settings.keyFontID : "system" }
@@ -108,6 +110,12 @@ struct KeyFontsView: View {
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationTitle("Key fonts")
+        .id(fontsReady)
+        .task {
+            guard !fontsReady else { return }
+            await Task.detached(priority: .userInitiated) { for f in KeyFonts.all { KeyFonts.register(f) } }.value
+            fontsReady = true
+        }
         .sheet(item: $buy) { focus in
             BuySheet(focus: focus, settings: $settings) { unlocked in
                 if unlocked, let trying { settings.keyFontID = trying; self.trying = nil }
@@ -155,7 +163,7 @@ private struct FontPreview: View {
     let status: String
 
     static func font(_ f: KeyFonts.KeyFont, size: CGFloat) -> Font {
-        if let name = KeyFonts.postScriptName(f) { return .custom(name, fixedSize: size) }
+        if let name = KeyFonts.readyName(f) { return .custom(name, fixedSize: size) }
         return .system(size: size)
     }
 

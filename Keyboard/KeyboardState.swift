@@ -97,9 +97,31 @@ final class KeyboardState: ObservableObject {
         settings = SettingsStore.load()
         recentEmoji = UserDefaults.standard.stringArray(forKey: Self.recentKey) ?? []
         emojiCounts = (UserDefaults.standard.dictionary(forKey: Self.countsKey) as? [String: Int]) ?? [:]
+        prepareLook()
     }
 
-    func reload() { settings = SettingsStore.load() }
+    func reload() {
+        settings = SettingsStore.load()
+        prepareLook()
+    }
+
+    /// Bumped when a theme picture or key font becomes ready, so the keyboard redraws once.
+    @Published private(set) var lookVersion = 0
+    private static let lookQueue = DispatchQueue(label: "arqam.look", qos: .userInitiated)
+
+    /// Loads the chosen theme picture, key font and key sound in the background. Drawing only
+    /// uses what is ready, so the keys always respond, even the moment the keyboard opens.
+    func prepareLook() {
+        let s = settings
+        KeySounds.preload(KeySounds.current(s))
+        Self.lookQueue.async { [weak self] in
+            let newPicture = BackgroundImages.preload(s)
+            var newFont = false
+            if let f = KeyFonts.chosen(s), KeyFonts.readyName(f) == nil { newFont = KeyFonts.register(f) != nil }
+            guard newPicture || newFont else { return }
+            DispatchQueue.main.async { self?.lookVersion += 1 }
+        }
+    }
 
     /// The screen's long side in points, set by the controller (sizes the keys when Automatic).
     @Published var screenHeight: CGFloat = 844
@@ -256,6 +278,7 @@ final class KeyboardState: ObservableObject {
         var s = settings
         change(&s)
         settings = SettingsStore.save(s)
+        prepareLook()
         onSettingsChange?()
     }
 }

@@ -33,25 +33,49 @@ enum KeyFonts {
         KeyFont(id: "changa", name: "Changa", file: "Changa", detail: "Sporty and strong", languages: latin.union(arabicScript)),
     ]
 
+    private static let lock = NSLock()
+    /// PostScript names of registered fonts ("" = could not be loaded; never retried).
     private static var names: [String: String] = [:]
 
-    /// Registers the font (once) and returns its PostScript name.
-    static func postScriptName(_ font: KeyFont) -> String? {
+    /// Registers the font once and returns its PostScript name. Slow the first time: call it off
+    /// the main thread (the keyboard does), never while drawing.
+    @discardableResult
+    static func register(_ font: KeyFont) -> String? {
         if font.isFree { return nil }
-        if let n = names[font.id] { return n }
-        guard let url = AssetBundle.keyboard.url(forResource: font.file, withExtension: "ttf") else { return nil }
-        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-        guard let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
-              let first = descs.first,
-              let ps = CTFontDescriptorCopyAttribute(first, kCTFontNameAttribute) as? String else { return nil }
-        names[font.id] = ps
-        return ps
+        lock.lock()
+        if let n = names[font.id] { lock.unlock(); return n.isEmpty ? nil : n }
+        names[font.id] = ""                                   // claimed: no second attempt
+        lock.unlock()
+        var ps = ""
+        if let url = AssetBundle.keyboard.url(forResource: font.file, withExtension: "ttf") {
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+            if let descs = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor],
+               let first = descs.first,
+               let name = CTFontDescriptorCopyAttribute(first, kCTFontNameAttribute) as? String {
+                ps = name
+            }
+        }
+        lock.lock(); names[font.id] = ps; lock.unlock()
+        return ps.isEmpty ? nil : ps
     }
 
-    /// The font for the keys of `language`, or nil for the system font.
+    /// The registered font's name, or nil if it is not ready yet (never registers).
+    static func readyName(_ font: KeyFont) -> String? {
+        lock.lock(); defer { lock.unlock() }
+        guard let n = names[font.id], !n.isEmpty else { return nil }
+        return n
+    }
+
+    /// The chosen font, if the user owns it.
+    static func chosen(_ s: KeyboardSettings) -> KeyFont? {
+        guard s.keyFontID != "system", Premium.owns(Premium.fontPack.id, s) else { return nil }
+        return all.first { $0.id == s.keyFontID }
+    }
+
+    /// The font for the keys of `language`, or nil for the system font. Only reads: the font is
+    /// registered beforehand in the background.
     static func fontName(_ s: KeyboardSettings, language: KeyboardLanguage) -> String? {
-        guard s.keyFontID != "system", Premium.owns(Premium.fontPack.id, s),
-              let f = all.first(where: { $0.id == s.keyFontID }), f.languages.contains(language) else { return nil }
-        return postScriptName(f)
+        guard let f = chosen(s), f.languages.contains(language) else { return nil }
+        return readyName(f)
     }
 }
