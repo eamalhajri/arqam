@@ -49,6 +49,23 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable, Codable {
         return [key] + alts.map { isUpper ? uppercased($0) : $0 }
     }
 
+    /// Symbols window when the number row is off: three rows like the iPhone's own 123 page, the
+    /// digits first, then the most used symbols; everything else is on page 2. The keyboard keeps
+    /// the same height as the letters.
+    func compactSymbolRows(page: Int, digits: [String]) -> [[String]] {
+        let arabicScript = isRightToLeft
+        if page == 2 {
+            return [["[", "]", "{", "}", "#", "%", "^", "*", "+", "="],
+                    ["_", "\\", "|", "~", "<", ">", "€", "£", "¥", "•"],
+                    arabicScript ? ["«", "»", "…", "ـ", "٫", "٬", "﷼", "°"]
+                                 : ["«", "»", "…", "°", "§", "©", "®", "™"]]
+        }
+        return [digits,
+                ["-", "/", ":", arabicScript ? "؛" : ";", "(", ")", "$", "&", "@", "\""],
+                arabicScript ? [".", "،", "؟", "!", "'", "#", "٪", "*"]
+                             : [".", ",", "?", "!", "'", "#", "%", "*"]]
+    }
+
     /// Symbols window, two pages (the 1/2 key on the last row flips between them).
     func symbolRows(page: Int) -> [[String]] {
         if page == 2 {

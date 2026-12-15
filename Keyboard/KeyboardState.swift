@@ -148,9 +148,9 @@ final class KeyboardState: ObservableObject {
     /// Rows shown between the number row and the bottom row.
     var mainRows: [[String]] {
         if showingSymbols {
-            var rows = language.symbolRows(page: symbolPage)
-            if !numberRowShown && symbolPage == 1 { rows.insert(digits, at: 0) }
-            return rows
+            // No number row: a compact three-row page with the digits on top (same height as letters).
+            if !numberRowShown { return language.compactSymbolRows(page: symbolPage, digits: digits) }
+            return language.symbolRows(page: symbolPage)
         }
         guard language.hasShift, shift != .off else { return language.rows }
         return language.shiftedRows
