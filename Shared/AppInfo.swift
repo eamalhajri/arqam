@@ -2,7 +2,7 @@ import Foundation
 
 enum AppInfo {
     /// Public privacy-policy page (App Store Connect needs one for keyboards).
-    /// docs/privacy-policy.html, served by GitHub Pages from the public repo eamalhajri/arqam-privacy.
+    /// index.html in the public repo eamalhajri/arqam-privacy, served by GitHub Pages.
     static let privacyPolicyURL = URL(string: "https://eamalhajri.github.io/arqam-privacy/")!
 }
 

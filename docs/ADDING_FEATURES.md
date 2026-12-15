@@ -46,7 +46,7 @@ A new kind of data gets its own new key or file name, ending in `.v1`. Never cha
 - Never learn from secure, email, URL or number fields (`canLearn` in `KeyboardViewController`).
 - A feature that needs Full Access must still let the keyboard type without it, and must say so in the app.
 - Every new kind of stored data must be wiped by deleting the app, and listed in `PrivacyView`
-  and `docs/privacy-policy.html`.
+  and in the policy page (`index.html` in the eamalhajri/arqam-privacy repo).
 
 If a future feature ever needs the internet, the App Store privacy answers, the privacy policy and the
 Full Access explanation must all be updated before release.

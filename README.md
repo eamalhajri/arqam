@@ -135,7 +135,7 @@ Each run uses the GitHub run number as the build number, so uploads never clash.
 * **Possible next steps toward SwiftKey:** a suggestion bar (`UITextChecker` / `requestSupplementaryLexicon`), long-press accent popups, swipe typing, keyboard themes, key-press sound (`UIInputViewAudioFeedback`), and a one-handed mode on iPad.
 
 ## Before the App Store
-* `docs/privacy-policy.html`: the privacy policy, in English and Arabic. Fill in the placeholders and host it with GitHub Pages (see the next file).
+* Privacy policy (English and Arabic): lives in the public repo `eamalhajri/arqam-privacy` and is served at https://eamalhajri.github.io/arqam-privacy/
 * `docs/APP_STORE_PRIVACY.md`: the exact answers for App Store Connect (App Privacy → "Data Not Collected"), notes for the App Review team, and the guideline 4.4.1 checklist.
 * Put the hosted policy address in `Shared/AppInfo.swift` → `privacyPolicyURL`.
 

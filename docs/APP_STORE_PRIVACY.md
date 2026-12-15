@@ -3,14 +3,9 @@
 Use these when you create the app in App Store Connect. They match how the code works today: no network access, no analytics, everything stays on the device. If you ever add a server, analytics or a crash reporter that sends data, these answers must change.
 
 ## 1. Privacy Policy URL (App Information › Privacy Policy URL)
-Host `docs/privacy-policy.html` for free with GitHub Pages:
+**https://eamalhajri.github.io/arqam-privacy/**
 
-```bash
-gh repo edit --enable-pages 2>/dev/null || true
-gh api -X POST repos/{owner}/{repo}/pages -f "source[branch]=main" -f "source[path]=/docs"
-# the page will be at  https://<your-github-name>.github.io/<repo>/privacy-policy.html
-```
-Before publishing, fill in the `[publication date]`, `[your name]` and `[your email]` placeholders in the page. Then put the same address in `Shared/AppInfo.swift` → `privacyPolicyURL`.
+The policy page lives in its own public repository, **eamalhajri/arqam-privacy** (`index.html`, served by GitHub Pages from `main` / root), so this app repository can be private. To change the policy, edit `index.html` there. The same address is in `Shared/AppInfo.swift` → `privacyPolicyURL`.
 
 ## 2. App Privacy ("nutrition label")
 App Store Connect › your app › App Privacy › Get Started
