@@ -61,12 +61,14 @@ final class KeyboardViewController: UIInputViewController {
     deinit {
         if let hostObserver { NotificationCenter.default.removeObserver(hostObserver) }
         if let activeObserver { NotificationCenter.default.removeObserver(activeObserver) }
+        clipboardTimer?.invalidate()
     }
 
     private var activeObserver: NSObjectProtocol?
 
     private func settingsMayHaveChanged() {
         if state.reloadIfChanged() { updateHeight() }
+        captureClipboard()             // back from another app: something may have been copied there
     }
 
     override func viewWillAppear(_ animated: Bool) {
@@ -88,11 +90,26 @@ final class KeyboardViewController: UIInputViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        startClipboardWatch()
+    }
+
+    /// Text copied while the keyboard stays open (e.g. long-press › Copy in WhatsApp) never
+    /// triggers viewWillAppear, so the clipboard's change counter is checked once a second
+    /// while the keyboard is visible. Reading the counter is silent: it never reads the text.
+    private var clipboardTimer: Timer?
+    private func startClipboardWatch() {
+        clipboardTimer?.invalidate()
+        guard state.settings.clipboardOn, hasFullAccess else { return }
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.captureClipboard() }
+        t.tolerance = 0.3
+        RunLoop.main.add(t, forMode: .common)
+        clipboardTimer = t
     }
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
         engine.cancelAll()
+        clipboardTimer?.invalidate(); clipboardTimer = nil
         hostLeaving = true
         if state.emojiQuery != nil { state.emojiQuery = nil }   // next time the keyboard opens normally
         predictorQueue.async { [predictor] in predictor.save() }
