@@ -49,6 +49,7 @@ struct FullAccessView: View {
                     if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
                 }
             }
+            if OpenTiming.isTestFlight { KeyboardSpeedSection() }
         }
         .navigationTitle("Full Access")
         .onAppear { lastConfirmed = FullAccessStatus.lastConfirmed }
@@ -84,5 +85,33 @@ struct PrivacyView: View {
             }
         }
         .navigationTitle("Privacy")
+    }
+}
+
+/// TestFlight only: the keyboard's last openings, to find what makes it slow (English only).
+private struct KeyboardSpeedSection: View {
+    @State private var entries = OpenTiming.load()
+
+    var body: some View {
+        Section {
+            if entries.isEmpty {
+                Text(verbatim: "Open the keyboard a few times in any app, then come back here.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            ForEach(Array(entries.enumerated()), id: \.offset) { _, e in
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: "\(e.date.formatted(date: .omitted, time: .standard))  ·  \(e.cold ? "COLD start" : "warm")")
+                        .font(.subheadline.bold())
+                    Text(verbatim: "start \(e.startMs) ms · prepare \(e.prepareMs) ms · show \(e.showMs) ms · memory \(e.memoryMB) MB")
+                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+            Button(role: .destructive) { OpenTiming.clear(); entries = [] } label: { Text(verbatim: "Clear") }
+        } header: {
+            Text(verbatim: "Keyboard speed (TestFlight only)")
+        } footer: {
+            Text(verbatim: "Take a screenshot of this list and send it to the developer.")
+        }
+        .onAppear { entries = OpenTiming.load() }
     }
 }

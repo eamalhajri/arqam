@@ -22,8 +22,15 @@ final class KeyboardViewController: UIInputViewController {
     private let pasteboardCountKey = "lastPasteboardChangeCount"
     private lazy var haptic = UIImpactFeedbackGenerator(style: .light)
 
+    // Timing of this opening (TestFlight diagnostics, see OpenTiming).
+    private static var openedBefore = false
+    private var loadedAt: Date?
+    private var prepareStart = Date()
+    private var prepareEnd = Date()
+
     override func viewDidLoad() {
         super.viewDidLoad()
+        loadedAt = Date()
 
         let root = KeyboardView(state: state, engine: engine) { [weak self] action in
             self?.handle(action)
@@ -71,26 +78,50 @@ final class KeyboardViewController: UIInputViewController {
         captureClipboard()             // back from another app: something may have been copied there
     }
 
+    /// Only what the first picture of the keyboard needs runs before it shows. Everything else
+    /// (clipboard, saved clips, vibration, Full Access note) waits until it is on screen, because
+    /// the clipboard and shared-settings calls go through other system services and can be slow.
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
-        state.reload()               // pick up changes made in the container app
+        prepareStart = Date()
+        state.reloadIfChanged()      // pick up changes made in the container app (already read once at start)
+        let full = hasFullAccess
+        if state.hasFullAccess != full { state.hasFullAccess = full }
         state.panel = .keys
-        state.hasFullAccess = hasFullAccess
-        if hasFullAccess { FullAccessStatus.confirm() }
-        if state.settings.keyVibration && hasFullAccess { haptic.prepare() }
-        let clearedAt = state.settings.historyClearedAt
-        predictorQueue.async { [predictor] in predictor.applyClear(since: clearedAt) }
         state.padDismissed = false
         updateNumberPad()
-        state.reloadClips()
-        captureClipboard()
         updateHeight()
         syncWithText()
+        prepareEnd = Date()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        startClipboardWatch()
+        recordOpening()
+        if state.settings.keyVibration && hasFullAccess { haptic.prepare() }
+        let clearedAt = state.settings.historyClearedAt
+        predictorQueue.async { [predictor] in predictor.applyClear(since: clearedAt) }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.state.reloadClips()
+            self.captureClipboard()
+            self.startClipboardWatch()
+        }
+    }
+
+    private func recordOpening() {
+        guard OpenTiming.isTestFlight else { return }
+        let now = Date()
+        let cold = !Self.openedBefore
+        Self.openedBefore = true
+        var startMs = 0
+        if cold, let started = OpenTiming.processStart(), let loadedAt {
+            startMs = Int(loadedAt.timeIntervalSince(started) * 1000)
+        }
+        OpenTiming.record(.init(date: now, cold: cold, startMs: startMs,
+                                prepareMs: Int(prepareEnd.timeIntervalSince(prepareStart) * 1000),
+                                showMs: Int(now.timeIntervalSince(prepareEnd) * 1000),
+                                memoryMB: OpenTiming.memoryMB()))
     }
 
     /// Text copied while the keyboard stays open (e.g. long-press › Copy in WhatsApp) never
@@ -467,17 +498,37 @@ final class KeyboardViewController: UIInputViewController {
     /// Notices that something new was copied, WITHOUT reading it: reading the clipboard is what
     /// makes iOS ask "Allow Paste?". The bar then shows iOS's own Paste button, which hands the
     /// text over with no question, and it's added to the clipboard list at that moment.
+    private var fullAccessNoted = false
     private func captureClipboard() {
-        if state.hasFullAccess != hasFullAccess { state.hasFullAccess = hasFullAccess }
-        if hasFullAccess { FullAccessStatus.confirm() }
-        guard state.settings.clipboardOn, hasFullAccess else { return }
-        let pb = UIPasteboard.general
-        let defaults = UserDefaults.standard
-        let count = pb.changeCount
-        guard count != defaults.integer(forKey: pasteboardCountKey) else { return }
-        defaults.set(count, forKey: pasteboardCountKey)
-        if pb.hasStrings { state.clipWaiting = true }      // asks only "is there text?", which iOS allows silently
+        let full = hasFullAccess
+        if state.hasFullAccess != full { state.hasFullAccess = full }
+        if full, !fullAccessNoted {
+            fullAccessNoted = true
+            DispatchQueue.global(qos: .utility).async { FullAccessStatus.confirm() }
+        }
+        guard state.settings.clipboardOn, full, !clipboardCheckRunning else { return }
+        // The clipboard lives in another system service: ask it off the main thread so a slow
+        // answer never delays the keys.
+        clipboardCheckRunning = true
+        let key = pasteboardCountKey
+        Self.clipboardQueue.async { [weak self] in
+            let pb = UIPasteboard.general
+            let defaults = UserDefaults.standard
+            let count = pb.changeCount
+            var newText = false
+            if count != defaults.integer(forKey: key) {
+                defaults.set(count, forKey: key)
+                newText = pb.hasStrings          // asks only "is there text?", which iOS allows silently
+            }
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.clipboardCheckRunning = false
+                if newText { self.state.clipWaiting = true }
+            }
+        }
     }
+    private var clipboardCheckRunning = false
+    private static let clipboardQueue = DispatchQueue(label: "arqam.clipboard", qos: .userInitiated)
 
     private func autoCapitalize(_ before: String) {
         guard state.language.isCased, state.shift != .locked else { return }
