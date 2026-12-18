@@ -33,7 +33,7 @@ enum ShotMode {
 
     /// Screens shown on their own (home and type use the normal home screen).
     static var standalone: String? {
-        guard let name, name != "home", name != "type" else { return nil }
+        guard let name, name != "home" else { return nil }
         return name
     }
 }
@@ -46,11 +46,23 @@ struct ShotRoot: View {
 
     var body: some View {
         content.environmentObject(store)
+            .onAppear { if name == "type" { prepareKeyboard() } }
+    }
+
+    /// The keyboard picture: a gold theme, and Arabic first when the app runs in Arabic.
+    private func prepareKeyboard() {
+        ThemeID.select("p:goldstar", &settings)
+        settings.plus = true
+        if (Locale.preferredLanguages.first ?? "").hasPrefix("ar") {
+            settings.enabledLanguages = [.arabic, .english]
+        }
+        SettingsStore.save(settings)
     }
 
     @ViewBuilder private var content: some View {
         switch name {
-        case "themes": NavigationStack { ThemesView(settings: $settings) }
+        case "themes": NavigationStack { ThemesView(settings: $settings).navigationBarTitleDisplayMode(.inline) }
+        case "type": ShotTypeView()
         case "numbers": NavigationStack { NumberTypesView(settings: $settings) }
         case "languages": NavigationStack { LanguagesView(settings: $settings) }
         case "sounds": NavigationStack { KeySoundsView(settings: $settings) }
@@ -62,7 +74,35 @@ struct ShotRoot: View {
 
     @ViewBuilder private var buyPack: some View {
         let id = String(name.dropFirst(4))
-        let preview = Premium.themePacks.first { $0.id == id }?.themes.first
+        let preview = Premium.themePacks.first { $0.id == id }?.themes.first.map { "p:" + $0 }
         BuySheet(focus: .pack(id, preview: preview), settings: $settings)
+    }
+}
+
+/// A text box with the keyboard up, for the keyboard pictures.
+struct ShotTypeView: View {
+    @State private var text = ShotMode.sampleText
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Try your keyboard").font(.headline)
+                TextField("", text: $text, axis: .vertical)
+                    .lineLimit(3...6)
+                    .focused($focused)
+                    .padding(12)
+                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground)))
+                Spacer()
+            }
+            .padding(16)
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .navigationTitle("Arqam")
+        }
+        .task {
+            try? await Task.sleep(for: .seconds(1))
+            focused = true
+        }
     }
 }

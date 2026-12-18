@@ -15,7 +15,7 @@ struct ContentView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    SetupCard()
+                    if ShotMode.name == nil { SetupCard() }   // hidden in simulator screenshots
 
                     // Main areas as cards, like SwiftKey's hub: a glance tells what each one is.
                     LazyVGrid(columns: columns, spacing: 12) {
@@ -105,13 +105,6 @@ struct ContentView: View {
         }
         .environmentObject(store)
         .task { store.start() }
-        .task {
-            // Simulator screenshots only: show the keyboard with some text typed.
-            guard ShotMode.name == "type" else { return }
-            testText = ShotMode.sampleText
-            try? await Task.sleep(for: .seconds(1))
-            typing = true
-        }
         .onChange(of: store.purchased) { _, _ in applyPurchases() }
         .onChange(of: store.ready) { _, _ in applyPurchases() }
         .onChange(of: settings) { oldValue, newValue in
