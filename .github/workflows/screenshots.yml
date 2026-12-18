@@ -1,0 +1,43 @@
+# Takes the App Store screenshots in the iOS Simulator (iPhone 6.9" and iPad 13") and the
+# review pictures of every buy screen. Runs on pushes to the "shots" branch or by hand.
+# The pictures are pushed to the "shots-out" branch. No signing, no upload to Apple.
+name: Screenshots
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [shots]
+
+permissions:
+  contents: write
+
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v5
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Build for Simulator
+        run: |
+          set -o pipefail
+          xcodebuild -project Arqam.xcodeproj -scheme Arqam -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" \
+            build 2>&1 | tee build.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" build.log
+      - name: Take screenshots
+        run: bash ci/screenshots.sh build/Build/Products/Debug-iphonesimulator/Arqam.app out
+      - name: Publish to the shots-out branch
+        if: always()
+        run: |
+          mkdir -p out
+          grep -E "error:" build.log | sort -u | head -80 > out/build-errors.txt || true
+          cd out
+          git init -q -b shots-out
+          git add -A
+          git -c user.name="Arqam CI" -c user.email="ci@users.noreply.github.com" commit -qm "Screenshots, run ${{ github.run_number }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" shots-out

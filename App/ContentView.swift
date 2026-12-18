@@ -8,7 +8,6 @@ struct ContentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @StateObject private var store = Store.shared
-    @AppStorage("betaUnlockAll") private var betaUnlock = false
 
     private let columns = [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
 
@@ -106,10 +105,15 @@ struct ContentView: View {
         }
         .environmentObject(store)
         .task { store.start() }
+        .task {
+            // Simulator screenshots only: show the keyboard with some text typed.
+            guard ShotMode.name == "type" else { return }
+            testText = ShotMode.sampleText
+            try? await Task.sleep(for: .seconds(1))
+            typing = true
+        }
         .onChange(of: store.purchased) { _, _ in applyPurchases() }
         .onChange(of: store.ready) { _, _ in applyPurchases() }
-        .onChange(of: store.isBeta) { _, _ in applyPurchases() }
-        .onChange(of: betaUnlock) { _, _ in applyPurchases() }
         .onChange(of: settings) { oldValue, newValue in
             var s = newValue
             if oldValue.numeralOrder != newValue.numeralOrder || oldValue.matchLanguage != newValue.matchLanguage {
@@ -126,7 +130,7 @@ struct ContentView: View {
     private func applyPurchases() {
         guard store.ready else { return }
         let owned = store.purchased.subtracting([Premium.plusID]).sorted()
-        let plus = store.purchased.contains(Premium.plusID) || (store.isBeta && betaUnlock)
+        let plus = store.purchased.contains(Premium.plusID)
         if settings.ownedPacks != owned { settings.ownedPacks = owned }
         if settings.plus != plus { settings.plus = plus }
     }

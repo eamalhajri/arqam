@@ -17,8 +17,6 @@ final class Store: ObservableObject {
     @Published private(set) var purchased: Set<String> = []
     /// True once the App Store has answered, so an empty list really means "nothing bought".
     @Published private(set) var ready = false
-    /// TestFlight (and other sandbox) builds: testers may unlock everything for free.
-    @Published private(set) var isBeta = false
     @Published private(set) var busy = false
     @Published var message: String?
 
@@ -43,7 +41,6 @@ final class Store: ObservableObject {
             }
         }
         Task {
-            await detectBeta()
             await loadProducts()
             await refresh()
         }
@@ -70,7 +67,8 @@ final class Store: ObservableObject {
     /// The App Store price in the user's own currency and format (from their App Store country),
     /// or "…" until it has loaded.
     func price(_ pack: String, fallback: String = "") -> String {
-        products[Self.productID(pack)]?.displayPrice ?? "…"
+        if let shot = ShotMode.price(pack) { return shot }
+        return products[Self.productID(pack)]?.displayPrice ?? "…"
     }
 
     var plusPrice: String { price(Premium.plusID) }
@@ -110,11 +108,5 @@ final class Store: ObservableObject {
         defer { busy = false }
         try? await AppStore.sync()
         await refresh()
-    }
-
-    private func detectBeta() async {
-        if let result = try? await AppTransaction.shared, case .verified(let t) = result {
-            isBeta = t.environment == .sandbox
-        }
     }
 }

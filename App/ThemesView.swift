@@ -386,7 +386,6 @@ struct BuySheet: View {
     var onDone: (Bool) -> Void = { _ in }
     @EnvironmentObject var store: Store
     @Environment(\.dismiss) private var dismiss
-    @AppStorage("betaUnlockAll") private var betaUnlock = false
     var makerPreview: AnyView? = nil
 
     private var pack: StorePack? {
@@ -407,18 +406,6 @@ struct BuySheet: View {
                     Text("One payment through Apple. No subscription. Works on all your devices.")
                         .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     Button("Restore purchases") { Task { await store.restore() } }.font(.subheadline)
-                    if store.isBeta {
-                        Toggle(isOn: $betaUnlock) {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Unlock everything for testing")
-                                Text("TestFlight only: free for beta testers, never in the App Store.")
-                                    .font(.caption).foregroundStyle(.secondary)
-                            }
-                        }
-                        .padding(12)
-                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Color(.secondarySystemGroupedBackground)))
-                        .onChange(of: betaUnlock) { _, on in if on { finish(true) } }
-                    }
                     if store.busy { ProgressView() }
                 }
                 .padding(16)
