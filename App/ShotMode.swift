@@ -17,7 +17,7 @@ enum ShotMode {
     /// Prices for the pictures: the simulator has no App Store to ask.
     static func price(_ pack: String) -> String? {
         guard name != nil else { return nil }
-        pack == Premium.plusID ? "$9.99" : "$0.99"
+        return pack == Premium.plusID ? "$9.99" : "$0.99"
     }
 
     /// Text typed into the test box for the keyboard pictures.
