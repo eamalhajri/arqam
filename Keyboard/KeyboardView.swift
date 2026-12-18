@@ -39,7 +39,9 @@ struct KeyboardView: View {
         if palette.hasPicture {
             KeyboardBackground(palette: palette).ignoresSafeArea()
         } else {
-            (palette.background ?? .clear).ignoresSafeArea()
+            // Automatic theme has no colour of its own: an almost-invisible fill instead of .clear,
+            // because iOS ignores touches on fully transparent pixels in a keyboard.
+            (palette.background ?? Color.black.opacity(0.001)).ignoresSafeArea()
         }
     }
 

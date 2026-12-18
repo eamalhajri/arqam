@@ -25,7 +25,8 @@ App UI is localised in English, Arabic, Spanish, French, German.
 - `scripts/l10n/`: **translations live here**. Add new UI strings to `translations.py` (EN, AR, ES, FR, DE), then run `python3 scripts/l10n/make_xcstrings.py` to regenerate `Shared/Localizable.xcstrings`. `make_languages.py` rebuilds `Shared/languages.json`.
 
 ## Lessons learned (don't repeat)
-- **Never put `.allowsHitTesting(false)` on a wrapper around the keys or the keyboard background**: build 22 made every key dead except the top bar. Themes without a picture must use exactly `(palette.background ?? .clear).ignoresSafeArea()`.
+- **Never put `.allowsHitTesting(false)` on a wrapper around the keys or the keyboard background**: build 22 made every key dead except the top bar.
+- **Never make the keyboard's touch areas fully transparent** (`.clear`): iOS ignores touches on transparent pixels in a keyboard extension, so with the Automatic theme all letter keys were dead (builds ≤29). Use alpha 0.001 (`TouchView.backgroundColor`, root background `Color.black.opacity(0.001)`).
 - The app has its own `ToolbarItem` enum → write `SwiftUI.ToolbarItem`; StoreKit's `Transaction` → `StoreKit.Transaction`.
 - Long SwiftUI expressions fail with "unable to type-check": split into helper properties.
 - Keyboard memory limit is ~60 MB; decode images off the main thread and only the one in use.

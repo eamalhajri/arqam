@@ -225,7 +225,10 @@ struct TouchSurface: UIViewRepresentable {
         let v = TouchView()
         v.engine = engine
         v.isMultipleTouchEnabled = true
-        v.backgroundColor = .clear
+        // Not .clear: in a keyboard extension iOS ignores touches on fully transparent pixels
+        // (developer.apple.com/forums/thread/702798). With the Automatic theme the keys are
+        // see-through, so every letter key was dead. 0.001 is invisible but still counts.
+        v.backgroundColor = UIColor(white: 0, alpha: 0.001)
         return v
     }
 
