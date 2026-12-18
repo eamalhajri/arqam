@@ -51,7 +51,6 @@ struct KeyboardView: View {
                 EmojiPanel(state: state, m: m, perform: perform)
             case .clipboard:
                 ClipboardPanel(state: state, perform: perform)
-                    .environment(\.layoutDirection, state.language.isRightToLeft ? .rightToLeft : .leftToRight)
             case .settings, .numberTypes, .languages:
                 QuickPanel(state: state, panel: state.panel, perform: perform)
             }
@@ -100,8 +99,6 @@ private struct KeysLayer: View {
                         SuggestionBar(state: state, m: m, perform: perform)
                     }
                 }
-                // Arabic, Persian, Urdu: the bar reads from the right (first word and icons on the right).
-                .environment(\.layoutDirection, state.language.isRightToLeft ? .rightToLeft : .leftToRight)
                 .frame(width: bar.width, height: bar.height)
                 .background(palette.bar)      // over a picture only: a band in the key colour
                 .offset(x: bar.minX, y: bar.minY)

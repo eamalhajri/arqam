@@ -570,7 +570,17 @@ final class KeyboardViewController: UIInputViewController {
 
     // MARK: - Sizing
 
+    /// Tells iOS which language is being typed, so the app's text box lines up and puts the
+    /// cursor on the right for Arabic, Persian and Urdu, and on the left for the others, the way
+    /// it does with the iPhone's own keyboards. (Called with every language change, via updateHeight.)
+    private func applyPrimaryLanguage() {
+        let lang = state.language
+        let code = (lang.checkerCode ?? lang.code.lowercased()).replacingOccurrences(of: "_", with: "-")
+        if primaryLanguage != code { primaryLanguage = code }
+    }
+
     private func updateHeight() {
+        applyPrimaryLanguage()
         let screen = view.window?.windowScene?.screen.bounds ?? UIScreen.main.bounds
         let long = max(screen.width, screen.height)
         if long > 0, state.screenHeight != long { state.screenHeight = long }
