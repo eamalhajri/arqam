@@ -9,13 +9,47 @@ final class EmojiSearch {
 
     private struct Entry { let emoji: String; let words: [String] }
     private var indexes: [String: [Entry]] = [:]
-    private lazy var order: [String: Int] = {
+    /// Each emoji's place in the emoji panel (earlier = more common). Read from emoji.json itself,
+    /// so it's safe from any thread.
+    private var orderCache: [String: Int]?
+    private let orderLock = NSLock()
+    private var order: [String: Int] {
+        orderLock.lock(); defer { orderLock.unlock() }
+        if let orderCache { return orderCache }
         var o: [String: Int] = [:]
-        for (i, e) in EmojiGroup.all.flatMap(\.emojis).enumerated() where o[e] == nil { o[e] = i }
+        if let url = Bundle.main.url(forResource: "emoji", withExtension: "json"),
+           let data = try? Data(contentsOf: url),
+           let groups = try? JSONDecoder().decode([EmojiGroup].self, from: data) {
+            for (i, e) in groups.flatMap(\.emojis).enumerated() where o[e] == nil { o[e] = i }
+        }
+        orderCache = o
         return o
-    }()
+    }
 
-    func purge() { indexes = [:] }
+    /// Search runs on the main thread, emoji suggestions on the predictor's queue: one lock for the cache.
+    private let lock = NSLock()
+
+    func purge() { lock.lock(); indexes = [:]; lock.unlock() }
+
+    /// One emoji for the suggestion bar: the best emoji whose name or a keyword is exactly this word
+    /// (in the keyboard's language or English), like the iPhone's emoji predictions. nil if none.
+    func suggestion(for word: String, language: String) -> String? {
+        let w = Self.normalize(word)
+        guard w.count >= 2, !w.contains(" ") else { return nil }
+        var best: (emoji: String, score: Int)?
+        let order = self.order
+        for lang in Set([language, "en"]) {
+            for entry in index(for: lang) {
+                var score: Int?
+                if entry.words.first == w { score = 0 }                                   // its name
+                else if entry.words.dropFirst().contains(w) { score = 1 }                // a keyword
+                guard let score else { continue }
+                let rank = score * 10_000 + (order[entry.emoji] ?? 9_999)
+                if rank < best?.score ?? .max { best = (entry.emoji, rank) }
+            }
+        }
+        return best?.emoji
+    }
 
     /// Up to `limit` emoji whose name or keywords start with every word typed, best first.
     func search(_ query: String, language: String, limit: Int = 80) -> [String] {
@@ -28,6 +62,7 @@ final class EmojiSearch {
                 if score < best[entry.emoji] ?? .max { best[entry.emoji] = score }
             }
         }
+        let order = self.order
         return best.sorted {
             $0.value != $1.value ? $0.value < $1.value : (order[$0.key] ?? .max) < (order[$1.key] ?? .max)
         }
@@ -46,6 +81,7 @@ final class EmojiSearch {
     }
 
     private func index(for lang: String) -> [Entry] {
+        lock.lock(); defer { lock.unlock() }
         if let cached = indexes[lang] { return cached }
         guard let url = Bundle.main.url(forResource: "emoji-search-\(lang)", withExtension: "json"),
               let data = try? Data(contentsOf: url),

@@ -66,14 +66,21 @@ enum KeyboardLanguage: String, CaseIterable, Identifiable, Codable {
                              : [".", ",", "?", "!", "'", "#", "%", "*"]]
     }
 
-    /// Symbols window, two pages (the 1/2 key on the last row flips between them).
+    /// Symbols window when the number row is on (digits already on top): the same order as the
+    /// three-row page and the iPhone's own 123 / #+= pages, with the extra row used for more symbols.
+    /// Page 1: iPhone 123 row 2, iPhone #+= row 1, then the iPhone's . , ? ! ' and three more.
+    /// Page 2: the rest of iPhone #+= and the extra symbols (currencies, ©, ±…).
     func symbolRows(page: Int) -> [[String]] {
+        let arabicScript = isRightToLeft
         if page == 2 {
-            return [["[", "]", "{", "}", "<", ">", "\\", "|", "`", "‰"],
-                    ["€", "£", "$", "¥", "¢", "₹", "°", "©", "®", "™"],
-                    ["§", "¶", "•", "√", "π", "÷", "×", "±"]]
+            return [["\\", "|", "<", ">", "€", "£", "¥", "•", "`", "‰"],
+                    arabicScript ? ["«", "»", "°", "ـ", "٫", "٬", "﷼", "§", "©", "™"]
+                                 : ["«", "»", "°", "§", "©", "®", "™", "¢", "₹", "¶"],
+                    [".", arabicScript ? "،" : ",", arabicScript ? "؟" : "?", "!", "'", "÷", "×", "±"]]
         }
-        return data.symbols
+        return [["-", "/", ":", arabicScript ? "؛" : ";", "(", ")", "$", "&", "@", "\""],
+                ["[", "]", "{", "}", "#", arabicScript ? "٪" : "%", "^", "*", "+", "="],
+                [".", arabicScript ? "،" : ",", arabicScript ? "؟" : "?", "!", "'", "…", "_", "~"]]
     }
 
     /// Arabic-script tashkeel, in the order shown by the diacritics key.

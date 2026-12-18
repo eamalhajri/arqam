@@ -91,7 +91,9 @@ final class KeyboardViewController: UIInputViewController {
         state.padDismissed = false
         updateNumberPad()
         updateHeight()
-        syncWithText()
+        // Reading the text in the app (for Shift and suggestions) is a call to that app: done just
+        // after, so the keyboard can show without waiting for the app's answer.
+        scheduleTextSync()
         prepareEnd = Date()
     }
 
@@ -217,6 +219,15 @@ final class KeyboardViewController: UIInputViewController {
             learnCurrentWord()
             textDocumentProxy.insertText("\n")
             scheduleTextSync()
+
+        case .acceptSuggestion(let word) where Self.isEmoji(word):
+            // Emoji suggestion: replaces the word being typed (like the iPhone), or follows the
+            // word just finished.
+            let (partial, _) = WordContext.split(textDocumentProxy.documentContextBeforeInput ?? "")
+            for _ in 0..<deleteCount(for: partial) { textDocumentProxy.deleteBackward() }
+            textDocumentProxy.insertText(word + " ")
+            state.noteEmoji(word)
+            if state.shift == .on { state.shift = .off }
 
         case .acceptSuggestion(let word):
             let (partial, previous) = WordContext.split(textDocumentProxy.documentContextBeforeInput ?? "")
@@ -353,15 +364,24 @@ final class KeyboardViewController: UIInputViewController {
         // Always three words: history first, then the language's most common words.
         let (partial, previous) = WordContext.split(before)
         let lang = state.language
+        let emojiLang = lang.code.lowercased()
+        let emojiWord = partial.isEmpty ? (previous ?? "") : partial
         suggestionRequest += 1
         let request = suggestionRequest
         let latest = latestSuggestion
         latest.withLock { $0 = request }
         predictorQueue.async { [weak self, predictor] in
             guard latest.withLock({ $0 }) == request else { return }      // a newer key is already queued
-            let list = predictor.suggestions(prefix: partial, previous: previous, language: lang)
+            var list = predictor.suggestions(prefix: partial, previous: previous, language: lang)
+            // Like the iPhone: a word that names an emoji ("love", "قلب") also offers the emoji,
+            // in the last of the three places.
+            let emoji = EmojiSearch.shared.suggestion(for: emojiWord, language: emojiLang)
             DispatchQueue.main.async {
                 guard let self, request == self.suggestionRequest else { return }   // a newer keystroke won
+                if let emoji {
+                    let shown = EmojiTones.display(emoji)
+                    if list.count >= 3 { list[2] = shown } else { list.append(shown) }
+                }
                 if list != self.state.suggestions { self.state.suggestions = list }
             }
         }
@@ -491,6 +511,13 @@ final class KeyboardViewController: UIInputViewController {
             responder = r.next
         }
         return false
+    }
+
+    /// True for an emoji (not a word): used for the emoji in the suggestion bar.
+    static func isEmoji(_ s: String) -> Bool {
+        guard let first = s.unicodeScalars.first else { return false }
+        return first.properties.isEmojiPresentation
+            || (first.properties.isEmoji && s.unicodeScalars.contains { $0.value == 0xFE0F })
     }
 
     // MARK: - Clipboard

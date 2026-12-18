@@ -145,6 +145,11 @@ enum KeyboardLayout {
                 // and delete (as wide as Return) sits at the right edge with any gap before it.
                 let sideW = hasLeftKey ? spare / 2 : min(spare, base * 1.6)
                 x = e
+                // Right-to-left languages (Arabic, Persian, Urdu) line up from the right: the letters
+                // end right next to delete, and any spare space goes to the left edge instead.
+                if !hasLeftKey && lang.isRightToLeft {
+                    x = W - e - sideW - s - lettersW
+                }
                 if hasShift {
                     keys.append(KeySpec(id: "shift", kind: .shift,
                                         systemImage: state.shift == .locked ? "capslock.fill"
