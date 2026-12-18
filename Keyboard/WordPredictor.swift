@@ -143,6 +143,28 @@ final class WordPredictor {
         dirty = true
     }
 
+    /// Learns that this emoji was used right after this word ("morning ☀️"), so it's offered after
+    /// that word next time. Only the word → emoji pair is kept, never the text around it.
+    func learnEmoji(_ emoji: String, after word: String, language: KeyboardLanguage) {
+        ensureLoaded()
+        let p = normalize(word)
+        guard p.count >= 1, p.count <= 40 else { return }
+        let lang = language.rawValue
+        store.next[lang, default: [:]][p, default: [:]][emoji, default: 0] += 1
+        if let followers = store.next[lang]?[p], followers.count > Self.maxFollowers * 2 {
+            let top = followers.sorted { $0.value > $1.value }.prefix(Self.maxFollowers)
+            store.next[lang]?[p] = Dictionary(uniqueKeysWithValues: top.map { ($0.key, $0.value) })
+        }
+        dirty = true
+    }
+
+    /// The emoji you use most after this word, if you've used one.
+    func learnedEmoji(after word: String, language: KeyboardLanguage) -> String? {
+        ensureLoaded()
+        guard !word.isEmpty, let followers = store.next[language.rawValue]?[normalize(word)] else { return nil }
+        return followers.filter { EmojiText.isEmoji($0.key) }.max { $0.value < $1.value }?.key
+    }
+
     func clear() {
         loaded = true
         store = Store()
@@ -183,7 +205,7 @@ final class WordPredictor {
 
         if prefix.isEmpty {
             // Next word: what usually follows, then your most used words, then the most common words.
-            followers.sorted { $0.value > $1.value }.forEach { add($0.key) }
+            followers.filter { !EmojiText.isEmoji($0.key) }.sorted { $0.value > $1.value }.forEach { add($0.key) }
             words.sorted { $0.value > $1.value }.prefix(limit).forEach { add($0.key) }
             commonWords.byRank.prefix(10).forEach { add($0) }
             return result
@@ -192,7 +214,7 @@ final class WordPredictor {
         let p = normalize(prefix)
         let scored = words.compactMap { (w, count) -> (String, Int)? in
             guard w.hasPrefix(p), w != p else { return nil }
-            return (w, count + 5 * (followers[w] ?? 0))
+            return (w, count + 5 * (followers[w] ?? 0))   // (emoji never start with a letter, so never match)
         }
         scored.sorted { $0.1 > $1.1 }.forEach { add($0.0) }
 
@@ -251,5 +273,14 @@ enum WordContext {
         while k > 0, isWordCharacter(chars[k - 1]) { k -= 1 }
         let previous = k < j ? String(chars[k..<j]) : nil
         return (partial, previous)
+    }
+}
+
+enum EmojiText {
+    /// True for an emoji (not a word or a digit).
+    static func isEmoji(_ s: String) -> Bool {
+        guard let first = s.unicodeScalars.first else { return false }
+        return first.properties.isEmojiPresentation
+            || (first.properties.isEmoji && s.unicodeScalars.contains { $0.value == 0xFE0F })
     }
 }

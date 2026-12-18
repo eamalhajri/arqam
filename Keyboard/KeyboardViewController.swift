@@ -224,7 +224,13 @@ final class KeyboardViewController: UIInputViewController {
             // Emoji suggestion: replaces the word being typed (like the iPhone), or follows the
             // word just finished.
             let (partial, _) = WordContext.split(textDocumentProxy.documentContextBeforeInput ?? "")
-            for _ in 0..<deleteCount(for: partial) { textDocumentProxy.deleteBackward() }
+            learnEmoji(word)
+            if state.emojiKeepsWord {
+                // One you've used after this word before: keep the word, add the emoji after it.
+                if !partial.isEmpty { learnCurrentWord(); textDocumentProxy.insertText(" ") }
+            } else {
+                for _ in 0..<deleteCount(for: partial) { textDocumentProxy.deleteBackward() }
+            }
             textDocumentProxy.insertText(word + " ")
             state.noteEmoji(word)
             if state.shift == .on { state.shift = .off }
@@ -273,8 +279,7 @@ final class KeyboardViewController: UIInputViewController {
             updateHeight()
 
         case .insertEmoji(let e):
-            textDocumentProxy.insertText(e)
-            state.noteEmoji(e)
+            insertEmoji(e)
 
         case .dismissKeyboard:
             engine.cancelAll()
@@ -375,11 +380,14 @@ final class KeyboardViewController: UIInputViewController {
             var list = predictor.suggestions(prefix: partial, previous: previous, language: lang)
             // Like the iPhone: a word that names an emoji ("love", "قلب") also offers the emoji,
             // in the last of the three places.
-            let emoji = EmojiSearch.shared.suggestion(for: emojiWord, language: emojiLang)
+            // Your own habit first (the emoji you use after this word), else the emoji it names.
+            let learned = predictor.learnedEmoji(after: emojiWord, language: lang)
+            let emoji = learned ?? EmojiSearch.shared.suggestion(for: emojiWord, language: emojiLang)
             DispatchQueue.main.async {
                 guard let self, request == self.suggestionRequest else { return }   // a newer keystroke won
+                self.state.emojiKeepsWord = learned != nil
                 if let emoji {
-                    let shown = EmojiTones.display(emoji)
+                    let shown = learned ?? EmojiTones.display(emoji)
                     if list.count >= 3 { list[2] = shown } else { list.append(shown) }
                 }
                 if list != self.state.suggestions { self.state.suggestions = list }
@@ -438,8 +446,7 @@ final class KeyboardViewController: UIInputViewController {
             updateHeight()
             return true
         case .insertEmoji(let e):
-            textDocumentProxy.insertText(e)
-            state.noteEmoji(e)
+            insertEmoji(e)
             return true
         case .shift, .toggleSymbols, .switchLanguage, .nextKeyboard:
             return false                   // keep searching, just change the keys
@@ -513,11 +520,21 @@ final class KeyboardViewController: UIInputViewController {
         return false
     }
 
-    /// True for an emoji (not a word): used for the emoji in the suggestion bar.
-    static func isEmoji(_ s: String) -> Bool {
-        guard let first = s.unicodeScalars.first else { return false }
-        return first.properties.isEmojiPresentation
-            || (first.properties.isEmoji && s.unicodeScalars.contains { $0.value == 0xFE0F })
+    static func isEmoji(_ s: String) -> Bool { EmojiText.isEmoji(s) }
+
+    /// Inserts an emoji and learns which word it followed ("morning ☀️"), to offer it there next time.
+    private func insertEmoji(_ e: String) {
+        learnEmoji(e)
+        textDocumentProxy.insertText(e)
+        state.noteEmoji(e)
+    }
+
+    private func learnEmoji(_ e: String) {
+        guard state.settings.learnWords, canLearn else { return }
+        let (partial, previous) = WordContext.split(textDocumentProxy.documentContextBeforeInput ?? "")
+        guard let word = partial.isEmpty ? previous : partial else { return }
+        let lang = state.language
+        predictorQueue.async { [predictor] in predictor.learnEmoji(e, after: word, language: lang) }
     }
 
     // MARK: - Clipboard

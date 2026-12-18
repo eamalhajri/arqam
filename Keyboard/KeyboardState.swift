@@ -78,6 +78,8 @@ final class KeyboardState: ObservableObject {
     @Published var freshClip: ClipItem?
     /// Something new was copied (seen without reading it); the bar offers iOS's Paste button.
     @Published var clipWaiting = false
+    /// The emoji in the suggestion bar is one you've used after this word: tapping keeps the word.
+    var emojiKeepsWord = false
     @Published var hasFullAccess = false
 
     // Number pad
