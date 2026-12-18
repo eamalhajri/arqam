@@ -62,7 +62,7 @@ struct ShotRoot: View {
 
     var body: some View {
         content.environmentObject(store)
-
+    }
 
     @ViewBuilder private var content: some View {
         switch name {
