@@ -31,6 +31,22 @@ enum ShotMode {
         return lang.hasPrefix("ar") ? "موعدنا يوم ١٥ الساعة ٧:٣٠ ✨" : "See you on the 15th at 7:30 ✨"
     }
 
+    /// Starts every picture from fresh settings, so nothing looks bought. The keyboard picture
+    /// gets a gold theme, and Arabic letters when the app runs in Arabic.
+    static func prepare() {
+        guard let name else { return }
+        var s = KeyboardSettings()
+        if name == "type" {
+            ThemeID.select("p:goldstar", &s)
+            s.plus = true
+            if (Locale.preferredLanguages.first ?? "").hasPrefix("ar") {
+                s.enabledLanguages = [.arabic, .english]
+                s.currentLanguage = .arabic
+            }
+        }
+        SettingsStore.save(s)
+    }
+
     /// Screens shown on their own (home and type use the normal home screen).
     static var standalone: String? {
         guard let name, name != "home" else { return nil }
@@ -46,18 +62,7 @@ struct ShotRoot: View {
 
     var body: some View {
         content.environmentObject(store)
-            .onAppear { if name == "type" { prepareKeyboard() } }
-    }
 
-    /// The keyboard picture: a gold theme, and Arabic first when the app runs in Arabic.
-    private func prepareKeyboard() {
-        ThemeID.select("p:goldstar", &settings)
-        settings.plus = true
-        if (Locale.preferredLanguages.first ?? "").hasPrefix("ar") {
-            settings.enabledLanguages = [.arabic, .english]
-        }
-        SettingsStore.save(settings)
-    }
 
     @ViewBuilder private var content: some View {
         switch name {

@@ -31,7 +31,7 @@ shoot() {   # udid folder lang screen...
   for screen in "$@"; do
     xcrun simctl launch --terminate-running-process "$udid" "$BUNDLE" \
       -shot "$screen" -AppleLanguages "($lang)" -AppleLocale "${lang}_OM" >> "$LOG" 2>&1
-    if [ "$screen" = type ]; then sleep 9; else sleep 7; fi
+    if [ "$screen" = type ]; then sleep 13; else sleep 7; fi
     xcrun simctl io "$udid" screenshot "$dir/$screen.png" >> "$LOG" 2>&1
   done
 }
