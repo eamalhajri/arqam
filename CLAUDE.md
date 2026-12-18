@@ -40,13 +40,13 @@ App UI is localised in English, Arabic, Spanish, French, German.
 
 ## In-app purchases (all Non-Consumable)
 `com.elyas.arqam.plus` ($9.99, everything + saving your own themes) and `com.elyas.arqam.pack.<id>` for: patterns, heritage, glow, elegance, colours, gradients, botanical, tech, sport (theme packs), sounds, fonts.
-TestFlight shows a "free for beta testers" unlock toggle (`betaUnlockAll`). **It must be removed from the App Store build before submitting** (App Review also runs in the sandbox and would see it).
+The TestFlight "free for beta testers" unlock toggle was removed in build 29 (testers now buy in the sandbox, which is free).
 
 ## App Store release checklist (status as of 18 Dec 2026)
 - [x] Bank details · [x] W-8BEN tax form Active (no US–Oman treaty, Part II left empty)
 - [ ] Paid Apps Agreement shows Active
 - [ ] Create the 12 in-app purchases (names/descriptions EN+AR prepared in the chat; see project doc)
-- [ ] Remove the beta-unlock toggle from the App Store build
+- [x] Beta-unlock toggle removed (build 29)
 - [ ] Screenshots: iPhone (6.9"/Dynamic Island) + iPad 13", support URL, description/keywords EN+AR, App Privacy "Data Not Collected", age rating, encryption "No", review notes (how to add the keyboard + Full Access)
 - [ ] Submit app + all IAPs together
 - [ ] After release: make `eamalhajri/arqam` private, delete its `gh-pages` branch and turn its Pages off
